@@ -245,7 +245,10 @@ pub fn run() {
         if let RunEvent::Exit = event
             && let Some(core) = handle.try_state::<Arc<Core>>()
         {
-            // Closes IMAP connections and lets a running send finish its bookkeeping.
+            // A running send may take a moment to finish; the window need not wait for it.
+            if let Some(window) = handle.get_webview_window(MAIN_WINDOW) {
+                let _ = window.hide();
+            }
             if let Err(e) = tauri::async_runtime::block_on(core.engine.stop()) {
                 tracing::warn!(error = %e, "stop engine");
             }

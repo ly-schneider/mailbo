@@ -53,6 +53,8 @@ pub(crate) struct State {
     pub mangle_names: bool,
     /// UIDs that SEARCH does not see yet, like a search index that trails the mailbox.
     pub hidden_from_search: Vec<u32>,
+    /// LOGOUT is never answered, as when the network is gone.
+    pub mute_logout: bool,
 }
 
 /// Shared by all sessions of one fake account.
@@ -86,6 +88,7 @@ impl FakeServer {
                 broken: Vec::new(),
                 mangle_names: false,
                 hidden_from_search: Vec::new(),
+                mute_logout: false,
             })),
             changed: Arc::new(Notify::new()),
         };
@@ -595,5 +598,9 @@ impl ImapSession for FakeSession {
 
     async fn logout(&mut self) {
         self.dead = true;
+        let mute = self.server.state().mute_logout;
+        if mute {
+            std::future::pending::<()>().await;
+        }
     }
 }

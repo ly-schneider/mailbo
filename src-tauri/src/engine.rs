@@ -47,6 +47,6 @@ pub trait MailEngine: Send + Sync + 'static {
     /// Makes an attachment available under the attachment cache and returns its path.
     fn fetch_attachment(&self, attachment_id: Id) -> EngineFuture<'_, PathBuf>;
 
-    /// Closes all connections; called once when the app quits.
+    /// Finishes the op in progress, if any; called once when the app quits.
     fn stop(&self) -> EngineFuture<'_, ()>;
 }

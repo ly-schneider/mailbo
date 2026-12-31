@@ -3,7 +3,9 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use stoke_core::types::{AccountState, Actor, FolderRole, ThreadAction};
+use stoke_core::types::{
+    AccountState, Actor, Address, ComposeMode, DraftInput, FolderRole, ThreadAction,
+};
 
 use crate::config::EngineConfig;
 use crate::engine::Engine;
@@ -16,6 +18,7 @@ use crate::testutil::{FakeMailer, Harness, account_input, eventually, wait_for};
 struct Running {
     engine: Engine<FakeConnector, FakeMailer>,
     secrets: Arc<MemorySecrets>,
+    mailer: FakeMailer,
     _cache: tempfile::TempDir,
 }
 
@@ -37,17 +40,19 @@ fn engine_with(h: &Harness, password: &str, config: EngineConfig) -> Running {
         .set(&account_password_name(h.account.id), password)
         .unwrap();
     let cache = tempfile::tempdir().unwrap();
+    let mailer = FakeMailer::default();
     let engine = Engine::with_parts(
         Arc::clone(&h.store),
         cache.path(),
         Arc::clone(&secrets) as Arc<dyn SecretStore>,
         FakeConnector(h.server.clone()),
-        FakeMailer::default(),
+        mailer.clone(),
         config,
     );
     Running {
         engine,
         secrets,
+        mailer,
         _cache: cache,
     }
 }
@@ -257,6 +262,68 @@ async fn a_broken_folder_does_not_block_the_account() {
             .is_empty()
     );
     r.engine.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn quitting_does_not_wait_for_logouts() {
+    let h = Harness::new(ALL_CAPS);
+    h.server.state().mute_logout = true;
+    let r = engine(&h, PASSWORD);
+    let mut events = r.engine.subscribe();
+    r.engine.start().await.unwrap();
+    wait_for(&mut events, is_state(h.account.id, AccountState::Ok)).await;
+    tokio::time::timeout(Duration::from_millis(500), r.engine.quit())
+        .await
+        .expect("quit is instant");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn quitting_lets_a_running_send_finish_and_starts_no_other() {
+    let h = Harness::new(ALL_CAPS);
+    let r = engine(&h, PASSWORD);
+    let mut events = r.engine.subscribe();
+    r.engine.start().await.unwrap();
+    wait_for(&mut events, is_state(h.account.id, AccountState::Ok)).await;
+    *r.mailer.delay.lock().unwrap() = Duration::from_millis(600);
+
+    let drafts: Vec<i64> = ["Eins", "Zwei"]
+        .into_iter()
+        .map(|subject| {
+            let store = &h.store;
+            let id = store
+                .draft_create(ComposeMode::New, Some(h.account.id), None, Actor::User)
+                .unwrap()
+                .id;
+            let input = DraftInput {
+                id,
+                account_id: h.account.id,
+                to: vec![Address::new(None, "juerg@example.org")],
+                cc: vec![],
+                bcc: vec![],
+                subject: subject.into(),
+                body_html: "<p>Hallo</p>".into(),
+            };
+            store.draft_save(&input, Actor::User).unwrap();
+            store.ops_enqueue_send(id, Some(0)).unwrap();
+            id
+        })
+        .collect();
+    r.engine.ops_changed(Some(h.account.id));
+    eventually("first send started", || {
+        *r.mailer.started.lock().unwrap() == 1
+    })
+    .await;
+
+    r.engine.quit().await;
+    let gone = |id: i64| h.store.draft_get(id).is_err();
+    assert_eq!(r.mailer.sent().len(), 1);
+    assert_eq!(
+        drafts.iter().filter(|id| gone(**id)).count(),
+        1,
+        "the finished send is recorded, the other draft is kept"
+    );
+    tokio::time::sleep(Duration::from_millis(800)).await;
+    assert_eq!(*r.mailer.started.lock().unwrap(), 1);
 }
 
 #[test]

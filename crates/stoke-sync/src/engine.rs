@@ -10,7 +10,7 @@ use stoke_core::types::{
     Account, AccountInput, AccountState, Folder, FolderRole, Id, ServerConfig,
 };
 use stoke_core::{AttachmentRecord, FailOutcome, MessageLocation, OpKind, OpStatus, Store};
-use tokio::sync::{broadcast, mpsc};
+use tokio::sync::{broadcast, mpsc, watch};
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 
@@ -83,11 +83,25 @@ struct Inner<C: Connector, M: Mailer> {
     workers: Mutex<HashMap<Id, WorkerHandle>>,
     fetchers: Mutex<FetchSlots<C::Session>>,
     reload: tokio::sync::Mutex<()>,
+    ops_in_flight: watch::Sender<usize>,
+}
+
+struct OpInFlight<'a>(&'a watch::Sender<usize>);
+
+impl Drop for OpInFlight<'_> {
+    fn drop(&mut self) {
+        self.0.send_modify(|n| *n -= 1);
+    }
 }
 
 impl<C: Connector, M: Mailer> Inner<C, M> {
     fn emit(&self, event: SyncEvent) {
         let _ = self.events.send(event);
+    }
+
+    fn op_in_flight(&self) -> OpInFlight<'_> {
+        self.ops_in_flight.send_modify(|n| *n += 1);
+        OpInFlight(&self.ops_in_flight)
     }
 
     async fn password(&self, account_id: Id) -> Result<Secret> {
@@ -182,6 +196,7 @@ impl<C: Connector, M: Mailer> Engine<C, M> {
                 workers: Mutex::new(HashMap::new()),
                 fetchers: Mutex::new(HashMap::new()),
                 reload: tokio::sync::Mutex::new(()),
+                ops_in_flight: watch::Sender::new(0),
             }),
         }
     }
@@ -223,6 +238,22 @@ impl<C: Connector, M: Mailer> Engine<C, M> {
         let rest: Vec<Id> = lock(&self.inner.fetchers).keys().copied().collect();
         for id in rest {
             self.inner.close_fetcher(id).await;
+        }
+    }
+
+    /// For quitting the app: starts no further op and waits only for ops already running, so a
+    /// send can finish its bookkeeping. Connections are left for the process exit to close,
+    /// because a polite logout costs a round trip per connection, or its timeout when offline.
+    pub async fn quit(&self) {
+        for h in lock(&self.inner.workers).values() {
+            h.cancel.cancel();
+        }
+        let mut ops = self.inner.ops_in_flight.subscribe();
+        if tokio::time::timeout(STOP_GRACE, ops.wait_for(|n| *n == 0))
+            .await
+            .is_err()
+        {
+            tracing::warn!("quitting with an op still running");
         }
     }
 
@@ -1133,6 +1164,9 @@ impl<C: Connector, M: Mailer> Worker<C, M> {
         let inner = Arc::clone(&self.inner);
         let acc = self.account.id;
         loop {
+            // Counted before the check: `quit` cancels first and counts second, so it either
+            // stops this op or waits for it.
+            let _in_flight = inner.op_in_flight();
             if self.cancel.is_cancelled() {
                 return Ok(());
             }

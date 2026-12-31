@@ -45,6 +45,9 @@ pub(crate) struct FakeMailer {
     /// When set, the connection breaks after the message was handed over: the server got
     /// it (it counts as sent here) but the answer never arrives.
     pub lose_answer: Arc<Mutex<bool>>,
+    /// How long the server takes to accept a mail.
+    pub delay: Arc<Mutex<Duration>>,
+    pub started: Arc<Mutex<usize>>,
 }
 
 impl FakeMailer {
@@ -67,6 +70,9 @@ impl Mailer for FakeMailer {
         if let Some(text) = self.reject.lock().unwrap().clone() {
             return Err(Error::Rejected(text));
         }
+        *self.started.lock().unwrap() += 1;
+        let delay = *self.delay.lock().unwrap();
+        tokio::time::sleep(delay).await;
         self.sent
             .lock()
             .unwrap()

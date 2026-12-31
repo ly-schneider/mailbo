@@ -74,7 +74,7 @@ impl MailEngine for SyncEngine {
 
     fn stop(&self) -> EngineFuture<'_, ()> {
         Box::pin(async move {
-            self.0.stop().await;
+            self.0.quit().await;
             Ok(())
         })
     }
