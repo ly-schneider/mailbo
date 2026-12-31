@@ -410,7 +410,7 @@ fn sift_assess_without_a_key_or_over_the_limits_sends_nothing() {
     let too_many: Vec<Id> = (1..=13).collect();
     assert_eq!(
         app.core.sift_assess(&too_many).unwrap_err().to_string(),
-        "Höchstens 12 Konversationen auf einmal."
+        "Höchstens 12 Unterhaltungen auf einmal."
     );
     assert!(app.core.sift_assess(&[]).unwrap().is_empty());
     assert!(app.core.sift_assess(&[9_999]).unwrap().is_empty());
