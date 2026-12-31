@@ -1,6 +1,6 @@
 # Work packages
 
-Status and discussion live in Mado, project `stoke` (key `STK`), under the epic STK-1. This file only maps each package to the paths it owns.
+Status and discussion live in Mado, project `Mailbo` (key `MAB`). The packages below were built in the older project `stoke`, so they keep their `STK` keys. This file only maps each package to the paths it owns.
 
 | Mado | Package | Owns |
 |---|---|---|
