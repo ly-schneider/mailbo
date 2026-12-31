@@ -26,7 +26,7 @@
 <br>
 
 <p align="center">
-  <img src="design/build-screens/01-posteingang.png" alt="Mailbo's unified inbox: accounts and folders on the left, the mail list in the middle, and a newsletter on the right with a notice that two trackers were blocked and four images were not loaded" width="100%">
+  <img src="docs/images/inbox.png" alt="Mailbo's unified inbox: accounts and folders on the left, the mail list in the middle, and a newsletter on the right with a notice that two trackers were blocked and four images were not loaded" width="100%">
   <br>
   <sub>The unified inbox with five accounts. Every name and mail in it is made up.</sub>
 </p>
@@ -41,6 +41,9 @@ It covers most of what Spark Desktop does, and it imports accounts, folders and 
 
 1. **One inbox.** Each account shows up with its folders, and the unified inbox has tabs for Wichtig, Personen and Newsletter. Local rules of thumb sort the mail first. Only mail they can't place goes to the AI, and only if you turned it on.
 2. **Sichten.** A full-window mode for clearing a big inbox with the keyboard. It groups mail by sender, so one key clears everything a newsletter has sent you, and it suggests what to do from what you did with that sender before. Hold ⇧ and the decision becomes a rule for future mail. Every step can be undone.
+
+   <img src="docs/images/sichten.png" alt="Sichten: one sender at a time with a suggested action, the next senders below, and a row of actions with their keys at the bottom" width="100%">
+
 3. **Privacy by default.** Mail HTML is cleaned in Rust and shown in a sandboxed frame. Tracking pixels and remote images stay blocked. Images load through Mailbo itself and only for senders you trust, once or always. Links lose their tracking parameters and show where they really go.
 4. **Writing.** Undo send for up to 30 seconds, send later, a signature per account, and forwards that carry the original's attachments.
 5. **Rules and cleanup.** Rules, blocked senders, spam senders and unsubscribe, with one-click unsubscribe where the sender supports it.
@@ -102,6 +105,8 @@ The full picture, including the ops queue, sending and the IPC contract, is in [
 You need macOS with the Xcode command line tools, a current stable Rust, and Node.js 22 or newer with pnpm.
 
 ```bash
+git clone https://github.com/ly-schneider/mailbo.git
+cd mailbo
 pnpm install
 pnpm dev          # the interface alone, on made-up mail, at http://localhost:1420
 pnpm tauri dev    # the real app
@@ -120,10 +125,14 @@ Without a signing identity the build is signed ad hoc, which is enough to run it
 To let Claude use your mail, add the MCP server and then choose what it may do under Einstellungen → KI and for each account under Einstellungen → Konten:
 
 ```bash
-claude mcp add mailbo -- /Applications/Mailbo.app/Contents/MacOS/mailbo mcp
+claude mcp add --scope user mailbo -- /Applications/Mailbo.app/Contents/MacOS/mailbo mcp
 ```
 
-`mailbo status` shows the database path and the permissions currently set.
+`/Applications/Mailbo.app/Contents/MacOS/mailbo status` shows the database path and the permissions currently set.
+
+### Coming from Stoke
+
+Mailbo was called Stoke until December 2026. Quit Stoke before you start Mailbo for the first time. Mailbo then takes over your mail database, drafts, attachments and passwords, and macOS may ask you to allow access to the old Keychain entries. Delete Stoke afterwards and replace its MCP entry with the one above.
 
 <details>
 <summary><b>Running the tests</b></summary>
@@ -134,12 +143,14 @@ cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 ```
 
-Tests never touch a real account, the real Keychain or OpenRouter. The tests against a real mail server are skipped by default. To run them with GreenMail:
+By default the tests never touch a real account, the real Keychain or OpenRouter. Tests that need the internet, the Keychain or a mail server are marked `#[ignore]`. To run the mail server tests with GreenMail:
 
 ```bash
 crates/mailbo-sync/tests/live/greenmail.sh start
 MAILBO_LIVE_IMAP=127.0.0.1:3143 MAILBO_LIVE_SMTP=127.0.0.1:3025 \
   cargo test -p mailbo-sync --test live_server -- --ignored
+MAILBO_LIVE_IMAP=127.0.0.1:3143 MAILBO_LIVE_SMTP=127.0.0.1:3025 \
+  cargo test -p mailbo-app --lib live_tests -- --ignored --test-threads=1
 crates/mailbo-sync/tests/live/greenmail.sh stop
 ```
 
