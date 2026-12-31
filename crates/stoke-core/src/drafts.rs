@@ -950,13 +950,18 @@ impl Store {
             ensure_editable(tx, input.id)?;
             let before = snapshot(tx, input.id)?;
             if input.account_id != before.account_id {
-                crate::accounts::account_get(tx, input.account_id)?;
+                let account = crate::accounts::account_get(tx, input.account_id)?;
                 let copies = server_copies(tx, input.id)?;
                 drop_copies(tx, input.id, before.account_id, &copies, origin, now)?;
                 cancel_waiting_ops(tx, input.id)?;
                 tx.execute(
-                    "UPDATE drafts SET account_id = ?2, server_message_id = NULL WHERE id = ?1",
-                    params![input.id, input.account_id],
+                    "UPDATE drafts SET account_id = ?2, message_id_header = ?3,
+                       server_message_id = NULL WHERE id = ?1",
+                    params![
+                        input.id,
+                        input.account_id,
+                        new_message_id(&account.email, now)
+                    ],
                 )?;
             }
             tx.execute(
@@ -1332,6 +1337,26 @@ mod tests {
         );
         assert_eq!(store.folder_uids(acc.drafts).unwrap(), Vec::<u32>::new());
         assert_eq!(store.draft_get(d.id).unwrap().subject, "Offerte v2");
+    }
+
+    #[test]
+    fn switching_the_sender_renews_the_message_id() {
+        let (store, _) = store_with_account();
+        let other = crate::testutil::add_account(&store, "me@example.net");
+        let d = store
+            .draft_create(ComposeMode::New, None, None, Actor::User)
+            .unwrap();
+        let header = || store.draft_record(d.id).unwrap().message_id_header;
+        assert!(header().ends_with("@example.org"));
+
+        let mut input = input_from(&d);
+        input.account_id = other.id;
+        store.draft_save(&input, Actor::User).unwrap();
+        let switched = header();
+        assert!(switched.ends_with("@example.net"));
+
+        store.draft_save(&input, Actor::User).unwrap();
+        assert_eq!(header(), switched, "stable while the sender stays");
     }
 
     #[test]
