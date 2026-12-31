@@ -1,5 +1,6 @@
 use stoke_privacy::{
-    MessageBody, MessageInput, Policy, PrivacyReport, UnsubscribeMethod, render_message,
+    MessageBody, MessageInput, Policy, PrivacyReport, UnsubscribeMethod, render_for_display,
+    render_message,
 };
 
 #[test]
@@ -140,4 +141,36 @@ fn ipc_types_serialize_like_types_ts() {
         serde_json::to_string(&report).unwrap(),
         r#"{"trackersBlocked":1,"imagesBlocked":2,"linksCleaned":3}"#
     );
+}
+
+#[test]
+fn display_rendering_matches_the_full_one() {
+    let auth = ["mx.example.net; dkim=pass header.d=esp.example"];
+    for html in [
+        Some(include_str!("fixtures/newsletter.html")),
+        Some(include_str!("fixtures/phishing.html")),
+        Some(include_str!("fixtures/receipt.html")),
+        Some(include_str!("fixtures/reply.html")),
+        Some("  "),
+        None,
+    ] {
+        for text in [None, Some(""), Some("Text")] {
+            for authentication_results in [&[][..], &auth[..]] {
+                let input = MessageInput {
+                    html,
+                    text,
+                    from_address: Some("news@shop.example"),
+                    list_unsubscribe: Some("<https://shop.example/u/1>, <mailto:u@shop.example>"),
+                    list_unsubscribe_post: Some("List-Unsubscribe=One-Click"),
+                    authentication_results,
+                    ..MessageInput::default()
+                };
+                let full = render_message(&input, &Policy::default());
+                let shown = render_for_display(&input, &Policy::default());
+                assert_eq!(shown.body, full.body);
+                assert_eq!(shown.privacy, full.privacy);
+                assert_eq!(shown.unsubscribe, full.unsubscribe);
+            }
+        }
+    }
 }

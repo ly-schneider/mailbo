@@ -8,7 +8,7 @@ use stoke_core::{
     Draft, MessageBody, MessageDetail, MessageRecord, PrivacyReport, PrivacySettings,
     UnsubscribeInfo, UnsubscribeMethod, UnsubscribeSource,
 };
-use stoke_privacy::{MessageInput, Policy, Unsubscribe, render_message, sanitize};
+use stoke_privacy::{MessageInput, Policy, Unsubscribe, render_for_display, sanitize};
 use url::Url;
 
 use crate::net::check_url;
@@ -130,7 +130,7 @@ pub fn message_detail(
         Policy::block_remote(&cid)
     };
     let auth = auth_results(&record);
-    let rendered = render_message(&input(&record, &auth), &policy);
+    let rendered = render_for_display(&input(&record, &auth), &policy);
     let body = MessageBody {
         html: rendered.body.html,
         text: rendered.body.text,
@@ -194,7 +194,7 @@ fn unsubscribe_from_headers(
         authentication_results: &auth,
         trusted_authserv_ids: &[],
     };
-    render_message(&headers_only, &Policy::default()).unsubscribe
+    render_for_display(&headers_only, &Policy::default()).unsubscribe
 }
 
 /// Drafts are untrusted (MCP and other mail apps write them): sanitise before the editor sees

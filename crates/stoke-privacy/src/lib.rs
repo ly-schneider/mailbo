@@ -123,6 +123,61 @@ pub struct RenderedMessage {
     pub sender: SenderVerification,
 }
 
+/// The part of [`RenderedMessage`] the reader shows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DisplayedMessage {
+    pub body: MessageBody,
+    pub privacy: PrivacyReport,
+    pub unsubscribe: Option<Unsubscribe>,
+}
+
+/// [`render_message`] without the preview, search text and visible text, each of which parses
+/// the HTML again.
+pub fn render_for_display(input: &MessageInput<'_>, policy: &Policy<'_>) -> DisplayedMessage {
+    let html = input.html.filter(|h| !h.trim().is_empty());
+    let (sanitized_html, privacy) = match html.map(|h| sanitize(h, policy)) {
+        Some(sanitized) => (Some(sanitized.html), sanitized.report),
+        None => (None, PrivacyReport::default()),
+    };
+    let text = match input.text.filter(|t| !t.trim().is_empty()) {
+        Some(text) => Some(text.to_owned()),
+        None => html.map(html_to_text).filter(|t| !t.is_empty()),
+    };
+    DisplayedMessage {
+        body: MessageBody {
+            html: sanitized_html,
+            text,
+            remote_images_allowed: policy.remote_allowed(),
+        },
+        privacy,
+        unsubscribe: offered_unsubscribe(input, &sender_of(input)),
+    }
+}
+
+fn sender_of(input: &MessageInput<'_>) -> SenderVerification {
+    verify_sender(
+        input.authentication_results,
+        input.from_address.unwrap_or_default(),
+        input.trusted_authserv_ids,
+    )
+}
+
+fn offered_unsubscribe(
+    input: &MessageInput<'_>,
+    sender: &SenderVerification,
+) -> Option<Unsubscribe> {
+    let dkim_valid = matches!(
+        sender.dkim,
+        AuthOutcome::AlignedPass | AuthOutcome::UnalignedPass
+    );
+    let unsubscribe = parse_unsubscribe(input.list_unsubscribe?, input.list_unsubscribe_post)?;
+    if dkim_valid {
+        Some(unsubscribe)
+    } else {
+        unsubscribe.without_one_click()
+    }
+}
+
 /// Produces everything the app needs to show a message: sanitised body, privacy report,
 /// preview, searchable text, unsubscribe method and sender verification.
 pub fn render_message(input: &MessageInput<'_>, policy: &Policy<'_>) -> RenderedMessage {
@@ -159,25 +214,8 @@ pub fn render_message(input: &MessageInput<'_>, policy: &Policy<'_>) -> Rendered
         (None, None) => String::new(),
     };
 
-    let sender = verify_sender(
-        input.authentication_results,
-        input.from_address.unwrap_or_default(),
-        input.trusted_authserv_ids,
-    );
-    let dkim_valid = matches!(
-        sender.dkim,
-        AuthOutcome::AlignedPass | AuthOutcome::UnalignedPass
-    );
-    let unsubscribe = input
-        .list_unsubscribe
-        .and_then(|header| parse_unsubscribe(header, input.list_unsubscribe_post))
-        .and_then(|u| {
-            if dkim_valid {
-                Some(u)
-            } else {
-                u.without_one_click()
-            }
-        });
+    let sender = sender_of(input);
+    let unsubscribe = offered_unsubscribe(input, &sender);
 
     RenderedMessage {
         body: MessageBody {
