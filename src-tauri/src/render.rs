@@ -4,23 +4,23 @@
 use std::collections::{HashMap, VecDeque};
 use std::sync::Mutex;
 
-use stoke_core::{
+use mailbo_core::{
     Draft, MessageBody, MessageDetail, MessageRecord, PrivacyReport, PrivacySettings,
     UnsubscribeInfo, UnsubscribeMethod, UnsubscribeSource,
 };
-use stoke_privacy::{MessageInput, Policy, Unsubscribe, render_for_display, sanitize};
+use mailbo_privacy::{MessageInput, Policy, Unsubscribe, render_for_display, sanitize};
 use url::Url;
 
 use crate::net::check_url;
 
-pub const REMOTE_SCHEME: &str = "stoke-remote";
-pub const ATT_SCHEME: &str = "stoke-att";
-pub const LOGO_SCHEME: &str = "stoke-logo";
+pub const REMOTE_SCHEME: &str = "mailbo-remote";
+pub const ATT_SCHEME: &str = "mailbo-att";
+pub const LOGO_SCHEME: &str = "mailbo-logo";
 
 const MAX_TOKENS: usize = 20_000;
 
 /// Opaque tokens for remote image URLs. Only URLs of messages that were rendered with remote
-/// images allowed get a token, so `stoke-remote` cannot be used to fetch anything else.
+/// images allowed get a token, so `mailbo-remote` cannot be used to fetch anything else.
 #[derive(Default)]
 pub struct RemoteImages(Mutex<TokenMap>);
 
@@ -150,9 +150,9 @@ pub(crate) fn ipc_unsubscribe(u: &Unsubscribe) -> UnsubscribeInfo {
     let info = u.info();
     UnsubscribeInfo {
         method: match info.method {
-            stoke_privacy::UnsubscribeMethod::OneClick => UnsubscribeMethod::OneClick,
-            stoke_privacy::UnsubscribeMethod::Mailto => UnsubscribeMethod::Mailto,
-            stoke_privacy::UnsubscribeMethod::Link => UnsubscribeMethod::Link,
+            mailbo_privacy::UnsubscribeMethod::OneClick => UnsubscribeMethod::OneClick,
+            mailbo_privacy::UnsubscribeMethod::Mailto => UnsubscribeMethod::Mailto,
+            mailbo_privacy::UnsubscribeMethod::Link => UnsubscribeMethod::Link,
         },
         target: info.target,
     }

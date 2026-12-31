@@ -22,7 +22,7 @@ describe("settings and contacts", () => {
     await user.click(screen.getAllByRole("button", { name: "Einstellungen" })[0]);
     await user.click((await screen.findAllByRole("button", { name: "Konten" })).at(-1)!);
     const wanderlog = mock.state.accounts.find((a) => a.name === "Wanderlog")!;
-    await screen.findByText("Postfächer in Stoke und ihre MCP-Freigaben.");
+    await screen.findByText("Postfächer in Mailbo und ihre MCP-Freigaben.");
     await user.click(screen.getByRole("button", { name: new RegExp(wanderlog.email) }));
     const field = await screen.findByRole("textbox", { name: "Signatur für Wanderlog" });
     expect(field).toHaveValue("");

@@ -1,6 +1,6 @@
 //! Contacts.
 
-use stoke_core::{Contact, ContactDetail, ContactFilter, ContactInput, ContactPatch, Id, Origin};
+use mailbo_core::{Contact, ContactDetail, ContactFilter, ContactInput, ContactPatch, Id, Origin};
 
 use crate::core::Core;
 use crate::error::AppResult;

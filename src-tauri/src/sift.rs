@@ -1,9 +1,9 @@
 //! Sichten in the app: cards with local suggestions and a verified unsubscribe, the AI's
 //! opinion on a few threads at a time, and applying one decision.
 
-use stoke_ai::sift::suggest;
-use stoke_ai::{AiSiftDecision, AiSiftVerdict, MailForAi, SIFT_BATCH_SIZE};
-use stoke_core::{
+use mailbo_ai::sift::suggest;
+use mailbo_ai::{AiSiftDecision, AiSiftVerdict, MailForAi, SIFT_BATCH_SIZE};
+use mailbo_core::{
     Category, Id, SiftApplyInput, SiftApplyResult, SiftAssessFacts, SiftAssessment, SiftCard,
     SiftDecision, SiftQueue, SiftSource, SiftSuggestion, UnsubscribeResult,
 };

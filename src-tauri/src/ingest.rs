@@ -1,7 +1,7 @@
 //! Where new mail arrives in the app: it wakes the triage worker, which sorts it, runs the
 //! rules and the block list, asks the AI and notifies (see `triage`).
 
-use stoke_core::{FolderRole, Id};
+use mailbo_core::{FolderRole, Id};
 
 use crate::core::Core;
 

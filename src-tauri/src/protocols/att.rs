@@ -22,7 +22,7 @@ pub async fn serve(core: &Core, id: &str) -> Response<Vec<u8>> {
     else {
         return status(StatusCode::NOT_FOUND);
     };
-    if stoke_sync::quarantine_attachment(&path).is_err() {
+    if mailbo_sync::quarantine_attachment(&path).is_err() {
         return status(StatusCode::NOT_FOUND);
     }
     let Ok(bytes) = tokio::fs::read(&path).await else {
@@ -38,7 +38,7 @@ pub async fn serve(core: &Core, id: &str) -> Response<Vec<u8>> {
 mod tests {
     use super::*;
     use crate::testutil::{TestApp, inbox_message};
-    use stoke_core::AttachmentInput;
+    use mailbo_core::AttachmentInput;
     use tauri::http::header::CONTENT_TYPE;
 
     fn attachment(app: &TestApp, uid: u32, filename: &str, mime: &str) -> i64 {

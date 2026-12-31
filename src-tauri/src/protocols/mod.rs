@@ -1,10 +1,10 @@
 //! The three custom protocols the webview loads images from. Nothing else in the webview may
 //! touch the network (see the CSP in `tauri.conf.json`).
 //!
-//! - `stoke-remote://localhost/<token>`: a remote image of a message whose images the user
+//! - `mailbo-remote://localhost/<token>`: a remote image of a message whose images the user
 //!   allowed, fetched in Rust with the guards in `net`.
-//! - `stoke-att://localhost/<attachment id>`: an inline image or attachment from the cache.
-//! - `stoke-logo://localhost/<domain>`: a sender's site icon, fetched once and kept on disk.
+//! - `mailbo-att://localhost/<attachment id>`: an inline image or attachment from the cache.
+//! - `mailbo-logo://localhost/<domain>`: a sender's site icon, fetched once and kept on disk.
 
 mod att;
 mod logo;

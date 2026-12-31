@@ -33,7 +33,7 @@ import { openNewCompose } from "../compose/openCompose";
 import { useSiftCount } from "../sift/entry";
 
 const ROLE_ORDER: FolderRole[] = ["inbox", "drafts", "sent", "archive", "spam", "trash", "custom"];
-const ACCOUNT_ORDER_KEY = "stoke.sidebarAccountOrder";
+const ACCOUNT_ORDER_KEY = "mailbo.sidebarAccountOrder";
 
 function loadAccountOrder(): Id[] {
   try {
@@ -367,7 +367,7 @@ export function Sidebar({ width }: { width: number }) {
               side: dropTarget?.id === a.id ? dropTarget.side : undefined,
               start: (event) => {
                 event.dataTransfer.effectAllowed = "move";
-                event.dataTransfer.setData("application/x-stoke-account", String(a.id));
+                event.dataTransfer.setData("application/x-mailbo-account", String(a.id));
                 setDragging(a.id);
               },
               end: endDrag,

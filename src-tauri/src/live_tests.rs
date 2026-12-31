@@ -3,22 +3,22 @@
 //! Run with GreenMail on 127.0.0.1:3143/3025:
 //!
 //! ```text
-//! crates/stoke-sync/tests/live/greenmail.sh start
-//! STOKE_LIVE_IMAP=127.0.0.1:3143 STOKE_LIVE_SMTP=127.0.0.1:3025 \
-//!     cargo test -p stoke-app --lib live_tests -- --ignored --test-threads=1
+//! crates/mailbo-sync/tests/live/greenmail.sh start
+//! MAILBO_LIVE_IMAP=127.0.0.1:3143 MAILBO_LIVE_SMTP=127.0.0.1:3025 \
+//!     cargo test -p mailbo-app --lib live_tests -- --ignored --test-threads=1
 //! ```
 
 use std::sync::Arc;
 use std::time::Duration;
 
 use futures::TryStreamExt;
-use stoke_core::{
+use mailbo_core::{
     AccountInput, AccountState, Address, ComposeMode, DraftInput, GeneralSettingsPatch, Security,
     ServerConfig, SettingsPatch, Store,
 };
-use stoke_sync::imap::real::ImapConnector;
-use stoke_sync::smtp::SmtpMailer;
-use stoke_sync::{
+use mailbo_sync::imap::real::ImapConnector;
+use mailbo_sync::smtp::SmtpMailer;
+use mailbo_sync::{
     Engine, EngineConfig, MemorySecrets, SecretStore, SyncEvent, account_password_name,
 };
 use tokio::net::TcpStream;
@@ -51,11 +51,11 @@ fn endpoint(var: &str) -> (String, u16) {
 }
 
 fn imap_endpoint() -> (String, u16) {
-    endpoint("STOKE_LIVE_IMAP")
+    endpoint("MAILBO_LIVE_IMAP")
 }
 
 fn smtp_endpoint() -> (String, u16) {
-    endpoint("STOKE_LIVE_SMTP")
+    endpoint("MAILBO_LIVE_SMTP")
 }
 
 fn server(user: &str, (host, port): (String, u16)) -> ServerConfig {
@@ -93,7 +93,7 @@ fn source_mail() -> Vec<u8> {
          --mix\nContent-Type: text/plain; charset=utf-8\n\nKommst du?\n\
          --mix\nContent-Type: application/pdf\nContent-Transfer-Encoding: base64\n\
          Content-Disposition: attachment; filename=\"einladung.pdf\"\n\n\
-         U3Rva2UgVGVzdGRhdGVp\n--mix--\n"
+         TWFpbGJvIFRlc3RkYXRlaQ==\n--mix--\n"
     ))
 }
 
@@ -222,7 +222,7 @@ struct LiveApp {
 impl LiveApp {
     async fn start(user: &str) -> LiveApp {
         let dir = tempfile::tempdir().unwrap();
-        let store = Arc::new(Store::open(dir.path().join("stoke.db")).unwrap());
+        let store = Arc::new(Store::open(dir.path().join("mailbo.db")).unwrap());
         let account = store.account_add(&input(user)).unwrap();
         let secrets = Arc::new(MemorySecrets::default());
         secrets
@@ -302,7 +302,7 @@ impl LiveApp {
         self.core.store.folder_uids(folder.id).unwrap()
     }
 
-    fn record(&self, path: &str, uid: u32) -> stoke_core::MessageRecord {
+    fn record(&self, path: &str, uid: u32) -> mailbo_core::MessageRecord {
         let folder = self
             .core
             .store
@@ -318,7 +318,7 @@ impl LiveApp {
         self.core.store.message_get(id).unwrap()
     }
 
-    fn record_if_present(&self, path: &str, uid: u32) -> Option<stoke_core::MessageRecord> {
+    fn record_if_present(&self, path: &str, uid: u32) -> Option<mailbo_core::MessageRecord> {
         let folder = self
             .core
             .store
@@ -349,7 +349,7 @@ async fn on_core<T: Send + 'static>(
 }
 
 fn draft_input(
-    draft: &stoke_core::Draft,
+    draft: &mailbo_core::Draft,
     account_id: i64,
     to: Vec<Address>,
     cc: Vec<Address>,
@@ -417,7 +417,7 @@ async fn core_compose_and_send_round_trip() {
     })
     .await;
     let first_draft_uid = me_admin.uids("Entw&APw-rfe").await[0];
-    let edited_reply = stoke_core::Draft {
+    let edited_reply = mailbo_core::Draft {
         subject: "Re: Frage mit Datei (aktualisiert)".into(),
         ..reply.clone()
     };
@@ -539,7 +539,7 @@ async fn core_compose_and_send_round_trip() {
     let sender_uids = sender_admin.uids("INBOX").await;
     let forwarded = sender_admin.raw("INBOX", sender_uids[1]).await;
     assert!(forwarded.contains("einladung.pdf"), "{forwarded}");
-    assert!(forwarded.contains("Stoke Testdatei"), "{forwarded}");
+    assert!(forwarded.contains("Mailbo Testdatei"), "{forwarded}");
 
     let account_id = app.account_id;
     let undo = on_core(Arc::clone(&app.core), move |core| {

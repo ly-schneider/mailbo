@@ -4,11 +4,11 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use stoke_sync::MemorySecrets;
+use mailbo_sync::MemorySecrets;
 
-use stoke_core::{
-    AccountInput, Address, FolderInput, FolderRole, Id, IncomingMessage, Security, ServerConfig,
-    StokeEvent, Store,
+use mailbo_core::{
+    AccountInput, Address, FolderInput, FolderRole, Id, IncomingMessage, MailboEvent, Security,
+    ServerConfig, Store,
 };
 
 use crate::core::{Core, CoreParts};
@@ -81,7 +81,7 @@ impl MailEngine for FakeEngine {
             store
                 .message_store_body(
                     message_id,
-                    &stoke_core::BodyInput {
+                    &mailbo_core::BodyInput {
                         html: None,
                         text: Some(text),
                     },
@@ -187,7 +187,7 @@ impl TestApp {
     /// A file database, for tests that need a second connection.
     pub fn on_disk() -> TestApp {
         let dir = tempfile::tempdir().unwrap();
-        let store = Store::open(dir.path().join("stoke.db")).unwrap();
+        let store = Store::open(dir.path().join("mailbo.db")).unwrap();
         Self::with_store(store, dir, crate::fake_openrouter::dead_config())
     }
 
@@ -247,7 +247,7 @@ impl TestApp {
         }
     }
 
-    pub fn take_events(&self) -> Vec<StokeEvent> {
+    pub fn take_events(&self) -> Vec<MailboEvent> {
         self.events.take()
     }
 

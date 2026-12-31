@@ -18,7 +18,7 @@ impl Paths {
     }
 
     pub fn db(&self) -> PathBuf {
-        self.data_dir.join("stoke.db")
+        self.data_dir.join("mailbo.db")
     }
 
     /// Copies of files the user attached to drafts, one folder per draft.
@@ -26,7 +26,7 @@ impl Paths {
         self.data_dir.join("drafts")
     }
 
-    /// Downloaded attachments and inline images; `stoke-att` serves only from here.
+    /// Downloaded attachments and inline images; `mailbo-att` serves only from here.
     pub fn attachments(&self) -> PathBuf {
         self.cache_dir.join("attachments")
     }
@@ -35,7 +35,7 @@ impl Paths {
         self.cache_dir.join("logos")
     }
 
-    /// `stoke mcp` touches this file while a client uses it; the app reads its age for
+    /// `mailbo mcp` touches this file while a client uses it; the app reads its age for
     /// `mcp.connected`.
     pub fn mcp_heartbeat(&self) -> PathBuf {
         self.data_dir.join("mcp.heartbeat")

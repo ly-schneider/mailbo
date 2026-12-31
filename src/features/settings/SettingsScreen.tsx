@@ -22,11 +22,11 @@ function GeneralSection() {
   if (!s) return isError ? <LoadError what="Die Einstellungen" error={error} onRetry={() => void refetch()} /> : null;
   return (
     <>
-      <SectionHeader title="Allgemein" text="Wie sich Stoke im Alltag verhält." />
+      <SectionHeader title="Allgemein" text="Wie sich Mailbo im Alltag verhält." />
       <Card className="mt-6 max-w-[720px] py-3">
         <ToggleRow
           label="Mitteilungen"
-          text="Nur für Mails, die Stoke als wichtig erkennt."
+          text="Nur für Mails, die Mailbo als wichtig erkennt."
           checked={s.general.notifications}
           onChange={(v) => update.mutate({ general: { notifications: v } })}
         />
@@ -39,7 +39,7 @@ function GeneralSection() {
         <div className="flex min-h-[58px] items-center gap-4 py-2">
           <div className="min-w-0 flex-1">
             <label htmlFor="undo-send-seconds" className="text-body text-ink-primary">Senden rückgängig machen</label>
-            <div className="text-small text-ink-tertiary">So lange wartet Stoke vor dem Senden.</div>
+            <div className="text-small text-ink-tertiary">So lange wartet Mailbo vor dem Senden.</div>
           </div>
           <Select
             id="undo-send-seconds"

@@ -8,12 +8,12 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::sync::Arc;
 use std::time::Duration;
 
+use mailbo_privacy::{
+    ImageError, ImageInfo, OneClickRequest, inspect_raster_image, is_blocked_host,
+};
 use reqwest::dns::{Addrs, Name, Resolve, Resolving};
 use reqwest::header::{ACCEPT, CONTENT_TYPE};
 use reqwest::{Client, redirect};
-use stoke_privacy::{
-    ImageError, ImageInfo, OneClickRequest, inspect_raster_image, is_blocked_host,
-};
 use url::{Host, Url};
 
 pub const IMAGE_MAX_BYTES: usize = 8 * 1024 * 1024;
@@ -306,7 +306,7 @@ pub async fn one_click_unsubscribe(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use stoke_privacy::IMAGE_MAX_DIMENSION;
+    use mailbo_privacy::IMAGE_MAX_DIMENSION;
 
     fn url(s: &str) -> Url {
         Url::parse(s).unwrap()

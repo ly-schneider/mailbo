@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-const STORAGE_KEY = "stoke.paneWidths";
+const STORAGE_KEY = "mailbo.paneWidths";
 const DEFAULT_WIDTHS = { navigation: 240, list: 404 };
 const MIN_WIDTHS = { navigation: 200, list: 320 };
 const MAX_WIDTHS = { navigation: 360, list: 560 };

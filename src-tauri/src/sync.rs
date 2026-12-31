@@ -1,13 +1,13 @@
-//! The real engine: `stoke_sync::Engine` behind [`MailEngine`], and the task that turns its
-//! [`SyncEvent`]s into [`StokeEvent`]s for the webview.
+//! The real engine: `mailbo_sync::Engine` behind [`MailEngine`], and the task that turns its
+//! [`SyncEvent`]s into [`MailboEvent`]s for the webview.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use stoke_core::{AccountInput, AccountState, Id, OpKind, StokeEvent};
-use stoke_sync::{Engine, SyncEvent};
+use mailbo_core::{AccountInput, AccountState, Id, MailboEvent, OpKind};
+use mailbo_sync::{Engine, SyncEvent};
 use tokio::sync::broadcast::error::RecvError;
 use tokio::time::Instant;
 
@@ -105,7 +105,7 @@ impl EventPump {
         event: SyncEvent,
         now: Instant,
         new_mail: &mut Vec<NewMessages>,
-    ) -> Option<StokeEvent> {
+    ) -> Option<MailboEvent> {
         match event {
             SyncEvent::OpFailed {
                 account_id,
@@ -115,7 +115,7 @@ impl EventPump {
             } => {
                 self.mark(now);
                 self.mail.insert(account_id);
-                return Some(StokeEvent::OpFailed {
+                return Some(MailboEvent::OpFailed {
                     account_id,
                     message: op_failed_message(kind, &error),
                 });
@@ -170,18 +170,18 @@ impl EventPump {
         &mut self,
         now: Instant,
         all_accounts: impl FnOnce() -> Vec<Id>,
-    ) -> Vec<StokeEvent> {
-        let mut out: Vec<StokeEvent> = std::mem::take(&mut self.states)
+    ) -> Vec<MailboEvent> {
+        let mut out: Vec<MailboEvent> = std::mem::take(&mut self.states)
             .into_iter()
-            .map(|(account_id, state)| StokeEvent::SyncState { account_id, state })
+            .map(|(account_id, state)| MailboEvent::SyncState { account_id, state })
             .collect();
         let mut accounts: Vec<Id> = std::mem::take(&mut self.mail).into_iter().collect();
         if std::mem::take(&mut self.everything) {
-            out.push(StokeEvent::AccountsChanged);
+            out.push(MailboEvent::AccountsChanged);
             accounts = all_accounts();
         }
         if !accounts.is_empty() {
-            out.push(StokeEvent::MailChanged {
+            out.push(MailboEvent::MailChanged {
                 account_ids: accounts,
             });
         }
@@ -247,7 +247,7 @@ pub async fn forward_events(mut rx: tokio::sync::broadcast::Receiver<SyncEvent>,
             () = flush_at, if deadline.is_some() => {
                 let c = Arc::clone(&core);
                 for event in pump.flush(Instant::now(), move || c.all_account_ids()) {
-                    if matches!(event, StokeEvent::MailChanged { .. }) {
+                    if matches!(event, MailboEvent::MailChanged { .. }) {
                         // Sync activity: new or changed mail may wait for sorting.
                         core.triage.wake();
                     }
@@ -270,7 +270,7 @@ pub fn start(engine: Engine) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use stoke_core::FolderRole;
+    use mailbo_core::FolderRole;
 
     fn mail(account_id: Id) -> SyncEvent {
         SyncEvent::MailChanged {
@@ -317,14 +317,14 @@ mod tests {
         assert_eq!(
             out,
             vec![
-                StokeEvent::SyncState {
+                MailboEvent::SyncState {
                     account_id: 1,
                     state: AccountState::Syncing {
                         done: 900,
                         total: 900
                     }
                 },
-                StokeEvent::MailChanged {
+                MailboEvent::MailChanged {
                     account_ids: vec![1, 2, 3, 4]
                 },
             ]
@@ -362,7 +362,7 @@ mod tests {
         );
         assert_eq!(
             now,
-            Some(StokeEvent::OpFailed {
+            Some(MailboEvent::OpFailed {
                 account_id: 2,
                 message: "Verschieben auf dem Server fehlgeschlagen: Der Server hat abgelehnt: NO [TRYCREATE]".into()
             })
@@ -381,7 +381,7 @@ mod tests {
         assert_eq!(new_mail[0].message_ids, vec![11, 12]);
         assert_eq!(
             pump.flush(t0, Vec::new),
-            vec![StokeEvent::MailChanged {
+            vec![MailboEvent::MailChanged {
                 account_ids: vec![2]
             }],
             "the rollback shows up in the lists"
@@ -404,14 +404,14 @@ mod tests {
                 t0,
                 &mut new_mail,
             ),
-            Some(StokeEvent::OpFailed {
+            Some(MailboEvent::OpFailed {
                 account_id: 2,
                 message: "Senden fehlgeschlagen, die Nachricht liegt wieder bei den Entwürfen: Der Server hat abgelehnt: 550 Mailbox unavailable".into(),
             })
         );
         assert_eq!(
             pump.flush(t0, Vec::new),
-            vec![StokeEvent::MailChanged {
+            vec![MailboEvent::MailChanged {
                 account_ids: vec![2]
             }],
             "draft queries refresh after rollback"
@@ -426,8 +426,8 @@ mod tests {
         assert_eq!(
             pump.flush(t0, || vec![1, 2, 3]),
             vec![
-                StokeEvent::AccountsChanged,
-                StokeEvent::MailChanged {
+                MailboEvent::AccountsChanged,
+                MailboEvent::MailChanged {
                     account_ids: vec![1, 2, 3]
                 }
             ]
@@ -473,7 +473,7 @@ mod tests {
         tokio::time::sleep(GATHER).await;
         assert_eq!(
             app.events.take(),
-            vec![StokeEvent::MailChanged {
+            vec![MailboEvent::MailChanged {
                 account_ids: vec![app.account]
             }]
         );

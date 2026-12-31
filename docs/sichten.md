@@ -5,7 +5,7 @@ Sichten replaces "Posteingang prüfen". It is a separate full-window mode for cl
 ## Idea
 
 - **Decide per sender, not per mail.** An inbox of 800 mails comes from far fewer senders, and a few bulk senders make up most of it. A card holds all inbox threads of one sender in one section, so one key clears 43 mails. Mail from people stays one card per thread.
-- **The owner's own history decides first.** Stoke already knows what the owner did with a sender's earlier mail: opened, answered, deleted, archived, filed. Suggestions come from that and from the category, locally, without a scan. The queue is ready when the mode opens.
+- **The owner's own history decides first.** Mailbo already knows what the owner did with a sender's earlier mail: opened, answered, deleted, archived, filed. Suggestions come from that and from the category, locally, without a scan. The queue is ready when the mode opens.
 - **The AI only for what history cannot judge**: new senders, people and unclear mail. The frontend asks ahead of the cursor, a few cards at a time. Without a key, Sichten works on history and heuristics alone.
 - **Decisions can reach future mail.** Block, spam and unsubscribe always do. Archive, move and important do when the owner holds ⇧: a rule or a sender flag is created in the same step and can be undone with it.
 - **Sections like Spark's Smart Inbox**, in this order: Newsletter, Mitteilungen, Belege, Sonstiges, Neue Absender, Personen. The bulk comes first because it clears the most. Neue Absender works like Spark's Gatekeeper: keep, block or report as spam.
@@ -60,7 +60,7 @@ Use set-based queries. 1,000 inbox threads in a 100k-message store should take w
 - `logoDomain` is the newest thread's.
 - `unsubscribe` comes from the newest message in the card that offers one, parsed and verified the same way as for `MessageDetail.unsubscribe`.
 
-**Suggestion.** `stoke_ai::sift::suggest`, a pure function, tested with a table. A card is *protected* when any of its threads is starred or important, or the sender is marked important. The first rule that matches wins.
+**Suggestion.** `mailbo_ai::sift::suggest`, a pure function, tested with a table. A card is *protected* when any of its threads is starred or important, or the sender is marked important. The first rule that matches wins.
 
 | # | Condition | Decision | Reason | source / sure |
 |---|---|---|---|---|

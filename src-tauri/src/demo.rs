@@ -1,4 +1,4 @@
-//! Demo mode (`STOKE_DEMO=1`): fictional German sample data written through the normal store
+//! Demo mode (`MAILBO_DEMO=1`): fictional German sample data written through the normal store
 //! functions, and an engine that behaves like a server accepting everything. It exercises the
 //! command layer before real sync exists. All people and addresses are made up; company
 //! senders use their public role addresses only so their logos show.
@@ -7,12 +7,12 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use stoke_core::{
+use mailbo_core::{
     AccountInput, AccountState, Address, AttachmentInput, BodyInput, Category, ComposeMode,
     ContactInput, ContactPatch, DraftInput, FolderInput, FolderRole, Id, IncomingMessage,
-    McpAccess, McpSettingsPatch, MessageFlags, MessageHeaders, OpPayload, OpResult, Origin,
-    RuleAction, RuleCondition, RuleField, RuleHit, RuleInput, RuleMatch, RuleOp, Security,
-    ServerConfig, SettingsPatch, StokeEvent, Store, ThreadAction,
+    MailboEvent, McpAccess, McpSettingsPatch, MessageFlags, MessageHeaders, OpPayload, OpResult,
+    Origin, RuleAction, RuleCondition, RuleField, RuleHit, RuleInput, RuleMatch, RuleOp, Security,
+    ServerConfig, SettingsPatch, Store, ThreadAction,
 };
 
 use crate::core::now_ms;
@@ -221,7 +221,7 @@ impl Mail {
 
     fn verified(mut self, domain: &str) -> Self {
         self.0.headers.authentication_results = Some(format!(
-            "mx.stoke-demo.example; dkim=pass header.d={domain}; spf=pass smtp.mailfrom={domain}"
+            "mx.mailbo-demo.example; dkim=pass header.d={domain}; spf=pass smtp.mailfrom={domain}"
         ));
         self
     }
@@ -256,7 +256,7 @@ impl Seed<'_> {
         email: &str,
         custom: &[&str],
         access: McpAccess,
-    ) -> stoke_core::Result<Acc> {
+    ) -> mailbo_core::Result<Acc> {
         let domain = email.split('@').nth(1).unwrap_or("example.com");
         let server = |host: &str, port: u16| ServerConfig {
             host: format!("{host}.{domain}"),
@@ -319,19 +319,19 @@ impl Seed<'_> {
     }
 
     /// Stores one message and returns (message id, thread id).
-    fn put(&mut self, folder: Id, mail: Mail) -> stoke_core::Result<(Id, Id)> {
+    fn put(&mut self, folder: Id, mail: Mail) -> mailbo_core::Result<(Id, Id)> {
         self.uid += 1;
         let mut msg = mail.0;
         msg.uid = self.uid;
         let report = self.store.messages_upsert(folder, &[msg])?;
         let m = report.inserted.first().ok_or_else(|| {
-            stoke_core::Error::Invalid("Demo-Nachricht wurde nicht gespeichert.".into())
+            mailbo_core::Error::Invalid("Demo-Nachricht wurde nicht gespeichert.".into())
         })?;
         Ok((m.id, m.thread_id))
     }
 
     /// Writes the file of an attachment into the cache, as the engine would after a download.
-    fn cache_file(&self, message_id: Id, filename: &str, bytes: &[u8]) -> stoke_core::Result<()> {
+    fn cache_file(&self, message_id: Id, filename: &str, bytes: &[u8]) -> mailbo_core::Result<()> {
         let record = self.store.message_get(message_id)?;
         let Some(att) = record
             .attachments
@@ -369,17 +369,17 @@ const OFFER_HTML: &str = r#"<p>Hallo Mara</p>
 
 const NEWSLETTER_HTML: &str = r##"<div style="max-width:600px;margin:0 auto;font-family:Helvetica,Arial,sans-serif;color:#1d1d1b;background:#ffffff">
 <div style="display:none;max-height:0;overflow:hidden">Tageskarten ab CHF 39, nur bis Sonntag.</div>
-<img src="https://picsum.photos/seed/stoke-alpina/600/240" width="600" height="240" alt="Verschneite Berge">
+<img src="https://picsum.photos/seed/mailbo-alpina/600/240" width="600" height="240" alt="Verschneite Berge">
 <h1 style="font-size:28px;margin:24px 0 8px">Winterangebote</h1>
 <p style="font-size:16px;line-height:24px">Die Pisten sind präpariert, die Sessellifte laufen. Wer bis Sonntag bucht, fährt mit der Tageskarte ab CHF 39.</p>
 <p><a href="https://www.bergbahnen-alpina.example/angebote?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=winter" style="display:inline-block;padding:12px 20px;background:#1d1d1b;color:#ffffff;border-radius:24px;text-decoration:none">Zu den Angeboten</a></p>
-<img src="https://picsum.photos/seed/stoke-piste/600/300" width="600" height="300" alt="Piste am Morgen">
+<img src="https://picsum.photos/seed/mailbo-piste/600/300" width="600" height="300" alt="Piste am Morgen">
 <p style="font-size:13px;color:#6b6b66">Sie erhalten diesen Newsletter, weil Sie sich angemeldet haben. <a href="https://news.bergbahnen-alpina.example/abmelden?u=4711">Abmelden</a></p>
 <img src="https://awstrack.me/I0/0107018f/open.gif" width="1" height="1" alt="">
 </div>"##;
 
 const RECEIPT_HTML: &str = r#"<div style="max-width:560px;font-family:Helvetica,Arial,sans-serif">
-<p><img src="https://picsum.photos/seed/stoke-paket/560/200" width="560" height="200" alt="Paket"></p>
+<p><img src="https://picsum.photos/seed/mailbo-paket/560/200" width="560" height="200" alt="Paket"></p>
 <h2>Deine Bestellung ist unterwegs</h2>
 <p>Bestellung 31415926 wurde heute verschickt und kommt voraussichtlich morgen an.</p>
 <table style="width:100%"><tr><td>Stirnlampe, 400 Lumen</td><td style="text-align:right">CHF 49.90</td></tr>
@@ -387,7 +387,7 @@ const RECEIPT_HTML: &str = r#"<div style="max-width:560px;font-family:Helvetica,
 </div>"#;
 
 /// Fills an empty store. Returns `false` (and changes nothing) when accounts already exist.
-pub fn seed(store: &Store, attachments: &Path) -> stoke_core::Result<bool> {
+pub fn seed(store: &Store, attachments: &Path) -> mailbo_core::Result<bool> {
     if !store.accounts_list()?.is_empty() {
         return Ok(false);
     }
@@ -587,7 +587,7 @@ pub fn seed(store: &Store, attachments: &Path) -> stoke_core::Result<bool> {
     )?;
 
     // Contacts
-    let patch = |email: &str, p: ContactPatch| -> stoke_core::Result<()> {
+    let patch = |email: &str, p: ContactPatch| -> mailbo_core::Result<()> {
         if let Some(c) = store.contact_by_email(email)? {
             store.contact_update(c.id, &p, Origin::User)?;
         }
@@ -775,7 +775,7 @@ impl DemoEngine {
                 .await
                 .unwrap_or_default();
                 if !drained.is_empty() {
-                    events.emit(StokeEvent::MailChanged {
+                    events.emit(MailboEvent::MailChanged {
                         account_ids: drained,
                     });
                 }
@@ -830,7 +830,7 @@ fn drain(store: &Store, account_id: Id) -> usize {
 }
 
 /// Puts what was sent into the Sent folder, like the server copy a real send produces.
-fn file_sent_copy(store: &Store, draft_id: Id) -> stoke_core::Result<()> {
+fn file_sent_copy(store: &Store, draft_id: Id) -> mailbo_core::Result<()> {
     let record = store.draft_record(draft_id)?;
     let Some(sent) = store.folder_by_role(record.draft.account_id, FolderRole::Sent)? else {
         return Ok(());
@@ -872,7 +872,7 @@ fn file_sent_copy(store: &Store, draft_id: Id) -> stoke_core::Result<()> {
 impl MailEngine for DemoEngine {
     fn test_account<'a>(
         &'a self,
-        _input: &'a stoke_core::AccountInput,
+        _input: &'a mailbo_core::AccountInput,
         _password: &'a str,
     ) -> EngineFuture<'a, ()> {
         Box::pin(async {
@@ -946,7 +946,7 @@ mod tests {
     #[test]
     fn png_is_valid_and_sized() {
         let bytes = png(300, 250, |x, y| [x as u8, y as u8, 0]);
-        let size = stoke_privacy::inspect_raster_image(&bytes).unwrap();
+        let size = mailbo_privacy::inspect_raster_image(&bytes).unwrap();
         assert_eq!((size.width, size.height), (300, 250));
         assert_eq!(&bytes[..8], b"\x89PNG\r\n\x1a\n");
         assert_eq!(crc32(b"123456789"), 0xcbf4_3926);
@@ -966,7 +966,7 @@ mod tests {
         );
         assert!(store.folders_list().unwrap().len() >= 30);
         let contacts = store
-            .contacts_list(stoke_core::ContactFilter::All, None)
+            .contacts_list(mailbo_core::ContactFilter::All, None)
             .unwrap();
         assert!(contacts.len() >= 10);
         assert!(
@@ -977,13 +977,13 @@ mod tests {
 
         let mut message_addresses_are_fictional = true;
         for role in [
-            stoke_core::UnifiedRole::Inbox,
-            stoke_core::UnifiedRole::Sent,
+            mailbo_core::UnifiedRole::Inbox,
+            mailbo_core::UnifiedRole::Sent,
         ] {
             let page = store
-                .threads_list(&stoke_core::ThreadQuery {
-                    view: stoke_core::MailboxView::Unified { role },
-                    filter: stoke_core::ThreadFilter::All,
+                .threads_list(&mailbo_core::ThreadQuery {
+                    view: mailbo_core::MailboxView::Unified { role },
+                    filter: mailbo_core::ThreadFilter::All,
                     limit: 500,
                     cursor: None,
                 })
@@ -1007,12 +1007,12 @@ mod tests {
                 .drafts_list(None)
                 .unwrap()
                 .iter()
-                .any(|d| d.origin == stoke_core::DraftOrigin::Mcp)
+                .any(|d| d.origin == mailbo_core::DraftOrigin::Mcp)
         );
         assert_eq!(store.rules_list().unwrap().len(), 2);
         let activity = store.activity_list(50).unwrap();
-        assert!(activity.iter().any(|e| e.actor == stoke_core::Actor::Mcp));
-        assert!(activity.iter().any(|e| e.actor == stoke_core::Actor::Rule));
+        assert!(activity.iter().any(|e| e.actor == mailbo_core::Actor::Mcp));
+        assert!(activity.iter().any(|e| e.actor == mailbo_core::Actor::Rule));
         assert!(
             !seed(&store, dir.path()).unwrap(),
             "only into an empty store"

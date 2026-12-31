@@ -1,10 +1,10 @@
-use stoke_core::{
-    Address, AttachmentInput, BodyInput, Category, FolderRole, Id, IncomingMessage, OpKind,
-    SiftApplyInput, SiftCard, SiftDecision, SiftQueue, SiftSection, SiftSource, SiftTarget,
-    StokeEvent, ThreadAction, UnsubscribeMethod,
+use mailbo_core::{
+    Address, AttachmentInput, BodyInput, Category, FolderRole, Id, IncomingMessage, MailboEvent,
+    OpKind, SiftApplyInput, SiftCard, SiftDecision, SiftQueue, SiftSection, SiftSource, SiftTarget,
+    ThreadAction, UnsubscribeMethod,
 };
-use stoke_sync::SecretStore;
-use stoke_sync::secrets::OPENROUTER_KEY;
+use mailbo_sync::SecretStore;
+use mailbo_sync::secrets::OPENROUTER_KEY;
 
 use crate::core::now_ms;
 use crate::fake_openrouter::{FakeOpenRouter, Req, Resp, chat};
@@ -300,7 +300,7 @@ fn sift_assess_asks_once_and_downgrades_risky_answers() {
     ));
     app.core
         .store
-        .apply_thread_action(&[starred], &ThreadAction::Star, stoke_core::Origin::User)
+        .apply_thread_action(&[starred], &ThreadAction::Star, mailbo_core::Origin::User)
         .unwrap();
     let (_, receipt) = app.deliver(with_text(
         mail(5, "Quittung", "shop@kasse.example", Category::Receipt, 1),
@@ -476,7 +476,7 @@ fn sift_apply_unsubscribes_by_mailto_then_trashes_and_undoes() {
     }
     assert!(result.skipped.is_empty());
     assert!(app.take_events().iter().any(
-        |e| matches!(e, StokeEvent::MailChanged { account_ids } if account_ids == &vec![app.account])
+        |e| matches!(e, MailboEvent::MailChanged { account_ids } if account_ids == &vec![app.account])
     ));
     assert!(app.engine.kicked_account(app.account));
 

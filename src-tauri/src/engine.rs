@@ -1,15 +1,15 @@
 //! The seam between the command logic and whatever talks to mail servers: [`crate::sync`]'s
-//! adapter over `stoke-sync` in normal use, [`crate::demo::DemoEngine`] with `STOKE_DEMO=1`,
+//! adapter over `mailbo-sync` in normal use, [`crate::demo::DemoEngine`] with `MAILBO_DEMO=1`,
 //! a fake in tests.
 //!
 //! Passwords are not part of it: `Core` keeps them in the Keychain under the names of
-//! `stoke_sync::secrets`, where the engine reads them.
+//! `mailbo_sync::secrets`, where the engine reads them.
 
 use std::future::Future;
 use std::path::PathBuf;
 use std::pin::Pin;
 
-use stoke_core::{AccountInput, Id};
+use mailbo_core::{AccountInput, Id};
 
 pub type EngineFuture<'a, T> = Pin<Box<dyn Future<Output = Result<T, EngineError>> + Send + 'a>>;
 
@@ -38,7 +38,7 @@ pub trait MailEngine: Send + Sync + 'static {
     /// Syncs one account (or all) soon; also retries one that waited for its password.
     fn sync_now(&self, account_id: Option<Id>);
 
-    /// Wakes the ops drain after ops were queued, here or by the `stoke` CLI.
+    /// Wakes the ops drain after ops were queued, here or by the `mailbo` CLI.
     fn ops_changed(&self, account_id: Option<Id>);
 
     /// Downloads the body of a message and stores it.

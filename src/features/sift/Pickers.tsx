@@ -179,7 +179,7 @@ export function ConfirmAll({
       <p className="mt-1 text-small text-ink-secondary">
         {plan.items.length
           ? `Alle sicheren Vorschläge in «${sectionLabel(plan.section)}». Du kannst danach alles mit Z zurücknehmen.`
-          : `In «${sectionLabel(plan.section)}» ist Stoke bei keiner Karte sicher genug. Entscheide sie einzeln.`}
+          : `In «${sectionLabel(plan.section)}» ist Mailbo bei keiner Karte sicher genug. Entscheide sie einzeln.`}
       </p>
       {rows.length > 0 && (
         <ul className="mt-5 flex flex-col gap-1">

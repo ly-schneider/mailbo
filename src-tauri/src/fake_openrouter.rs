@@ -110,7 +110,7 @@ impl FakeOpenRouter {
 
     pub fn config(&self) -> crate::ai::AiConfig {
         crate::ai::AiConfig {
-            endpoints: stoke_ai::Endpoints {
+            endpoints: mailbo_ai::Endpoints {
                 eu: format!("{}/eu", self.url),
                 global: format!("{}/global", self.url),
             },
@@ -123,7 +123,7 @@ impl FakeOpenRouter {
 /// Endpoints nothing listens on: any request fails at once, none leaves the machine.
 pub fn dead_config() -> crate::ai::AiConfig {
     crate::ai::AiConfig {
-        endpoints: stoke_ai::Endpoints {
+        endpoints: mailbo_ai::Endpoints {
             eu: "http://127.0.0.1:9/eu".into(),
             global: "http://127.0.0.1:9/global".into(),
         },

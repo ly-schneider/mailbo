@@ -11,12 +11,12 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use stoke_ai::{AiError, Client, ClientConfig, Endpoints, KeyCheck, MailForAi, ModelCatalog};
-use stoke_core::{
-    Address, AiModel, FolderRole, Id, MessageRecord, RewriteRequest, Settings, StokeEvent,
+use mailbo_ai::{AiError, Client, ClientConfig, Endpoints, KeyCheck, MailForAi, ModelCatalog};
+use mailbo_core::{
+    Address, AiModel, FolderRole, Id, MailboEvent, MessageRecord, RewriteRequest, Settings,
 };
-use stoke_privacy::{strip_invisible, visible_text};
-use stoke_sync::secrets::OPENROUTER_KEY;
+use mailbo_privacy::{strip_invisible, visible_text};
+use mailbo_sync::secrets::OPENROUTER_KEY;
 
 use crate::core::Core;
 use crate::error::{AppError, AppResult};
@@ -175,7 +175,7 @@ impl Core {
     pub(crate) fn note_ai_error(&self, e: &AiError) {
         if matches!(e, AiError::InvalidKey) {
             match self.store.settings_set_api_key_valid(Some(false)) {
-                Ok(_) => self.emit(StokeEvent::SettingsChanged),
+                Ok(_) => self.emit(MailboEvent::SettingsChanged),
                 Err(err) => tracing::warn!(error = %err, "store key validity"),
             }
         }
@@ -219,7 +219,7 @@ impl Core {
         if let KeyCheck::Valid { credit, .. } = check {
             tracing::info!(?credit, "openrouter key checked");
         }
-        self.emit(StokeEvent::SettingsChanged);
+        self.emit(MailboEvent::SettingsChanged);
         self.triage.wake();
         if check.key_valid() && settings.ai.eu_only && eu.is_none() {
             return Err(AppError::invalid(
@@ -376,7 +376,7 @@ impl Core {
                     })
                     .await;
                     if matches!(saved, Ok(Ok(()))) {
-                        events.emit(StokeEvent::MailChanged {
+                        events.emit(MailboEvent::MailChanged {
                             account_ids: vec![account_id],
                         });
                     }

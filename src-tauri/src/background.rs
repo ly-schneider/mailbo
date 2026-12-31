@@ -1,11 +1,11 @@
-//! Timers: wake snoozed threads, notice what the `stoke` CLI (MCP) wrote to the database, and
+//! Timers: wake snoozed threads, notice what the `mailbo` CLI (MCP) wrote to the database, and
 //! follow its heartbeat.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use stoke_core::{Id, MailboxView, StokeEvent, ThreadFilter, ThreadQuery, UnifiedRole};
-use stoke_privacy::{PREVIEW_CHARS, visible_preview};
+use mailbo_core::{Id, MailboEvent, MailboxView, ThreadFilter, ThreadQuery, UnifiedRole};
+use mailbo_privacy::{PREVIEW_CHARS, visible_preview};
 
 use crate::core::{Core, now_ms};
 use crate::error::AppResult;
@@ -56,7 +56,7 @@ impl Core {
         if !changed {
             return Ok(false);
         }
-        self.emit(StokeEvent::MailChanged {
+        self.emit(MailboEvent::MailChanged {
             account_ids: self.all_account_ids(),
         });
         let mut fresh: Vec<_> = self
@@ -68,7 +68,7 @@ impl Core {
         fresh.sort_by_key(|e| e.id);
         for entry in fresh {
             state.last_activity = state.last_activity.max(entry.id);
-            self.emit(StokeEvent::Activity { entry });
+            self.emit(MailboEvent::Activity { entry });
         }
         self.engine.ops_changed(None);
         Ok(true)
@@ -83,7 +83,7 @@ impl Core {
             .is_some_and(|before| before != connected);
         state.mcp_connected = Some(connected);
         if flipped {
-            self.emit(StokeEvent::SettingsChanged);
+            self.emit(MailboEvent::SettingsChanged);
         }
         flipped
     }

@@ -11,7 +11,9 @@ Approved design: Figma file `9bURVdtrjc5KzThDgHxRtE`, page "Stoke". The PNGs in 
 | `screens/04-einstellungen.png` | `11:657` | settings: built-in AI, Claude over MCP, activity |
 | `screens/05-import-aus-spark.png` | `12:604` | first run: import from Spark |
 
-Brand: `brand/flame.svg` (glyph), `brand/wordmark.svg` ("stoke" with the flame as the o), `brand/icon-kohle.svg` and `brand/icon-glut.svg` (app icon, two colourways).
+Brand: the mark is a lowercase b that is also a mailbox: the stem is the raised flag, the counter is the slot. One solid shape, black and white only. `brand/mark.svg` (glyph), `brand/wordmark.svg` and `brand/wordmark-dark.svg` ("mailbo" with the mark as the b), `brand/icon-macos.svg` and `brand/app-icon.png` (app icon). `brand/dmg-background.svg` is the installer window.
+
+The exports in `screens/` and `build-screens/` predate the name and show the old one (Stoke).
 
 ## Tokens
 

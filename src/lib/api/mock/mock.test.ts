@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { logoUrl } from "../logos";
-import type { StokeEvent } from "../types";
+import type { MailboEvent } from "../types";
 import { createMockApi } from "./index";
 
 const inbox = { kind: "unified", role: "inbox" } as const;
@@ -58,7 +58,7 @@ describe("mock adapter", () => {
 
   it("archives, emits mailChanged and undoes through the returned undoId", async () => {
     const api = createMockApi({ latency: 0 });
-    const events: StokeEvent[] = [];
+    const events: MailboEvent[] = [];
     await api.onEvent((e) => events.push(e));
     const first = (await api.threadsList({ view: inbox, filter: "all", limit: 1, cursor: null })).threads[0];
 
@@ -156,7 +156,7 @@ describe("mock adapter", () => {
     vi.useFakeTimers();
     try {
       const api = createMockApi({ latency: 0 });
-      const events: StokeEvent[] = [];
+      const events: MailboEvent[] = [];
       await api.onEvent((event) => events.push(event));
       const draft = await api.draftCreate("new", 1, null);
       await api.draftSave({
@@ -206,7 +206,7 @@ describe("mock adapter", () => {
     expect(message.privacy.imagesBlocked).toBe(4);
     const loaded = await api.messageAllowRemoteImages(message.id, "sender");
     expect(loaded.body.remoteImagesAllowed).toBe(true);
-    expect(loaded.body.html).not.toContain("data-stoke-placeholder");
+    expect(loaded.body.html).not.toContain("data-mailbo-placeholder");
     const contacts = await api.contactsList("all", "sbb");
     expect(contacts[0].trustImages).toBe(true);
   });
@@ -299,8 +299,8 @@ describe("mock adapter", () => {
     const sbb = (await api.search("Fahrplanwechsel", 1))[0];
     const [message] = await api.threadGet(sbb.id);
     const html = message.body.html!;
-    expect(html).toContain('<span data-stoke-placeholder="blocked" style="display:inline-block;width:600px;aspect-ratio:600/200;');
-    expect(html).toContain('data-stoke-cleaned="true" data-stoke-host="www.sbb.ch" target="_blank"');
+    expect(html).toContain('<span data-mailbo-placeholder="blocked" style="display:inline-block;width:600px;aspect-ratio:600/200;');
+    expect(html).toContain('data-mailbo-cleaned="true" data-mailbo-host="www.sbb.ch" target="_blank"');
     expect(html).not.toContain("<img");
   });
 
@@ -321,7 +321,7 @@ describe("mock adapter", () => {
 
   it("fills a fresh database in batches, newest first, reporting progress", async () => {
     const api = createMockApi({ latency: 0, scenario: "empty", syncTick: 1 });
-    const events: StokeEvent[] = [];
+    const events: MailboEvent[] = [];
     await api.onEvent((e) => events.push(e));
     expect((await api.threadsList({ view: inbox, filter: "all", limit: 10, cursor: null })).total).toBe(0);
     expect((await api.accountsList()).every((a) => a.lastSyncAt === null && a.state.kind === "syncing")).toBe(true);
@@ -339,7 +339,7 @@ describe("mock adapter", () => {
 
   it("rolls a refused change back and reports it with opFailed", async () => {
     const api = createMockApi({ latency: 0 });
-    const events: StokeEvent[] = [];
+    const events: MailboEvent[] = [];
     await api.onEvent((e) => events.push(e));
     const first = (await api.threadsList({ view: inbox, filter: "all", limit: 1, cursor: null })).threads[0];
     api.failNextAction("Verschieben auf dem Server fehlgeschlagen: Ordner gesperrt.");
@@ -353,7 +353,7 @@ describe("mock adapter", () => {
 
   it("answers at once with a pending body and announces the download", async () => {
     const api = createMockApi({ latency: 0 });
-    const events: StokeEvent[] = [];
+    const events: MailboEvent[] = [];
     await api.onEvent((e) => events.push(e));
     const thread = (await api.search("Board-Meeting", 1))[0];
     const [first] = await api.threadGet(thread.id);

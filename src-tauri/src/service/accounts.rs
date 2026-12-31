@@ -1,11 +1,11 @@
 //! Accounts and sync.
 
-use stoke_core::{
-    Account, AccountInput, Id, McpAccess, ServerConfig, SparkImportPreview, SparkImportResult,
-    SparkImportSelection, StokeEvent,
+use mailbo_core::{
+    Account, AccountInput, Id, MailboEvent, McpAccess, ServerConfig, SparkImportPreview,
+    SparkImportResult, SparkImportSelection,
 };
-use stoke_import::SparkData;
-use stoke_sync::account_password_name;
+use mailbo_import::SparkData;
+use mailbo_sync::account_password_name;
 
 use crate::core::Core;
 use crate::error::{AppError, AppResult};
@@ -116,7 +116,7 @@ impl Core {
         }
         self.accounts_changed();
         self.engine.sync_now(Some(account.id));
-        self.emit(StokeEvent::AccountsChanged);
+        self.emit(MailboEvent::AccountsChanged);
         Ok(self.store.account_get(account.id)?)
     }
 
@@ -146,7 +146,7 @@ impl Core {
         if password.is_some() {
             self.engine.sync_now(Some(id));
         }
-        self.emit(StokeEvent::AccountsChanged);
+        self.emit(MailboEvent::AccountsChanged);
         Ok(account)
     }
 
@@ -157,8 +157,8 @@ impl Core {
             tracing::warn!(error = %e, "delete account password");
         }
         self.accounts_changed();
-        self.emit(StokeEvent::AccountsChanged);
-        self.emit(StokeEvent::MailChanged {
+        self.emit(MailboEvent::AccountsChanged);
+        self.emit(MailboEvent::MailChanged {
             account_ids: vec![id],
         });
         Ok(())
@@ -174,13 +174,13 @@ impl Core {
 
     pub fn account_set_mcp_access(&self, id: Id, access: McpAccess) -> AppResult<()> {
         self.store.account_set_mcp_access(id, access)?;
-        self.emit(StokeEvent::AccountsChanged);
+        self.emit(MailboEvent::AccountsChanged);
         Ok(())
     }
 
     pub fn account_set_signature(&self, id: Id, signature: &str) -> AppResult<()> {
         self.store.account_set_signature(id, signature)?;
-        self.emit(StokeEvent::AccountsChanged);
+        self.emit(MailboEvent::AccountsChanged);
         Ok(())
     }
 
@@ -195,8 +195,8 @@ impl Core {
     /// What Spark has to offer, or `found: false` when Spark is not on this Mac.
     pub fn spark_import_preview(&self) -> AppResult<SparkImportPreview> {
         match self.spark_data()? {
-            Some(data) => Ok(stoke_import::preview(&data, &self.store)?),
-            None => Ok(stoke_import::not_found_preview()),
+            Some(data) => Ok(mailbo_import::preview(&data, &self.store)?),
+            None => Ok(mailbo_import::not_found_preview()),
         }
     }
 
@@ -212,7 +212,7 @@ impl Core {
 
     fn spark_data(&self) -> AppResult<Option<SparkData>> {
         match (self.spark_dir)() {
-            Some(dir) => Ok(Some(stoke_import::read(&dir)?)),
+            Some(dir) => Ok(Some(mailbo_import::read(&dir)?)),
             None => Ok(None),
         }
     }
@@ -226,7 +226,7 @@ impl Core {
     ) -> AppResult<Vec<SparkImportResult>> {
         let mut results = Vec::with_capacity(selections.len());
         for selection in selections {
-            let outcome = match stoke_import::account_input(data, selection.index) {
+            let outcome = match mailbo_import::account_input(data, selection.index) {
                 None => Err(AppError::invalid(
                     "Dieses Konto gibt es in Spark nicht mehr.",
                 )),
@@ -253,7 +253,7 @@ impl Core {
                 },
             });
         }
-        match stoke_import::import_contacts(&self.store, data) {
+        match mailbo_import::import_contacts(&self.store, data) {
             Ok(report) => tracing::info!(
                 created = report.created,
                 updated = report.updated,
@@ -262,7 +262,7 @@ impl Core {
             ),
             Err(e) => tracing::warn!(error = %e, "spark contacts"),
         }
-        self.emit(StokeEvent::AccountsChanged);
+        self.emit(MailboEvent::AccountsChanged);
         self.mail_changed(Vec::new());
         Ok(results)
     }

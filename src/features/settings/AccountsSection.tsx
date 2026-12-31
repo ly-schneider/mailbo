@@ -174,7 +174,7 @@ function EditAccount({ account }: { account: Account | undefined }) {
           {confirm ? (
             <>
               <span className="text-body text-ink-secondary">
-                Mails dieses Kontos werden aus Stoke entfernt, auf dem Server bleiben sie.
+                Mails dieses Kontos werden aus Mailbo entfernt, auf dem Server bleiben sie.
               </span>
               <Button variant="danger" onClick={() => remove.mutate(account.id)} disabled={remove.isPending}>
                 Endgültig entfernen
@@ -210,7 +210,7 @@ export function AccountsSection() {
     <>
       <SectionHeader
         title="Konten"
-        text="Postfächer in Stoke und ihre MCP-Freigaben."
+        text="Postfächer in Mailbo und ihre MCP-Freigaben."
         action={
           <>
             <Button icon={ArrowClockwiseIcon} onClick={() => sync.mutate()}>

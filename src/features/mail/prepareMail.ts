@@ -12,7 +12,7 @@ export interface PreparedMail {
  * font-src 'self' is the one addition: it lets the iframe use the bundled
  * Figtree, so simple mail reads in the app's type.
  */
-export const MAIL_CSP = "default-src 'none'; img-src stoke-remote: stoke-att: data:; style-src 'unsafe-inline'; font-src 'self'";
+export const MAIL_CSP = "default-src 'none'; img-src mailbo-remote: mailbo-att: data:; style-src 'unsafe-inline'; font-src 'self'";
 
 // Phosphor "Image" and "Link" (regular), drawn into the mail document because
 // it has no access to the app's icon components.
@@ -94,19 +94,19 @@ html,body{margin:0;padding:0}
 body{-webkit-font-smoothing:antialiased;overflow-wrap:anywhere;overflow:hidden}
 img{max-width:100%;height:auto}
 table{max-width:100%}
-[data-stoke-placeholder]{display:inline-flex !important;flex-direction:column;align-items:center;justify-content:center;gap:7px;vertical-align:top;max-width:100%;min-height:1lh;overflow:hidden;border-radius:12px;background:${placeholderFill} !important;color:transparent !important;font-size:0 !important;line-height:0 !important;text-decoration:none !important}
-[data-stoke-placeholder]::before{content:"";width:32px;height:32px;flex:none;border-radius:50%;background:${iconUrl(IMAGE_ICON, light ? "#615f59" : t.tertiary)} center/16px no-repeat, ${light ? "#fff" : t.active}}
-[data-stoke-placeholder]::after{content:"Bild nicht geladen";font:500 12px/16px "Figtree Variable",system-ui,sans-serif;color:${placeholderInk}}
-[data-stoke-placeholder="missing"]::after{content:"Bild nicht verfügbar"}
-[data-stoke-placeholder].stoke-small{border-radius:6px}
-[data-stoke-placeholder].stoke-small::after{content:none}
-[data-stoke-placeholder].stoke-small::before{width:12px;height:12px;border-radius:0;background-color:transparent;background-size:contain}
-.stoke-link-hint{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;margin-left:12px;border-radius:999px;background:${t.raised} !important;color:${t.tertiary} !important;font:500 12px/16px "Figtree Variable",system-ui,sans-serif;vertical-align:1px;white-space:nowrap;text-decoration:none !important}
-.stoke-link-hint::before{content:"";width:12px;height:12px;background:${iconUrl(LINK_ICON, t.tertiary)} center/contain no-repeat}`;
+[data-mailbo-placeholder]{display:inline-flex !important;flex-direction:column;align-items:center;justify-content:center;gap:7px;vertical-align:top;max-width:100%;min-height:1lh;overflow:hidden;border-radius:12px;background:${placeholderFill} !important;color:transparent !important;font-size:0 !important;line-height:0 !important;text-decoration:none !important}
+[data-mailbo-placeholder]::before{content:"";width:32px;height:32px;flex:none;border-radius:50%;background:${iconUrl(IMAGE_ICON, light ? "#615f59" : t.tertiary)} center/16px no-repeat, ${light ? "#fff" : t.active}}
+[data-mailbo-placeholder]::after{content:"Bild nicht geladen";font:500 12px/16px "Figtree Variable",system-ui,sans-serif;color:${placeholderInk}}
+[data-mailbo-placeholder="missing"]::after{content:"Bild nicht verfügbar"}
+[data-mailbo-placeholder].mailbo-small{border-radius:6px}
+[data-mailbo-placeholder].mailbo-small::after{content:none}
+[data-mailbo-placeholder].mailbo-small::before{width:12px;height:12px;border-radius:0;background-color:transparent;background-size:contain}
+.mailbo-link-hint{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;margin-left:12px;border-radius:999px;background:${t.raised} !important;color:${t.tertiary} !important;font:500 12px/16px "Figtree Variable",system-ui,sans-serif;vertical-align:1px;white-space:nowrap;text-decoration:none !important}
+.mailbo-link-hint::before{content:"";width:12px;height:12px;background:${iconUrl(LINK_ICON, t.tertiary)} center/contain no-repeat}`;
   if (light) {
     return `${fonts}${shared}
 body{font:15px/1.5 "Figtree Variable",system-ui,sans-serif;color:${t.inverse};background:transparent}
-.stoke-link-hint{background:color-mix(in srgb, ${t.inverse} 7%, transparent) !important;color:color-mix(in srgb, ${t.inverse} 62%, transparent) !important}`;
+.mailbo-link-hint{background:color-mix(in srgb, ${t.inverse} 7%, transparent) !important;color:color-mix(in srgb, ${t.inverse} 62%, transparent) !important}`;
   }
   return `${fonts}${shared}
 body{font:400 15px/24px "Figtree Variable",system-ui,sans-serif;color:${t.secondary};background:transparent}
@@ -122,19 +122,19 @@ a{color:${t.primary} !important;font-weight:600;text-decoration:none}
 blockquote{margin:0 0 16px;padding:0 0 0 14px;border-left:2px solid ${t.active} !important}
 hr{border:0;border-top:1px solid ${t.active} !important;margin:24px 0}
 img{border-radius:12px}
-[data-stoke-placeholder]:not(.stoke-small){display:flex !important;margin:0 0 16px}
-.stoke-link-hint{font-weight:500}`;
+[data-mailbo-placeholder]:not(.mailbo-small){display:flex !important;margin:0 0 16px}
+.mailbo-link-hint{font-weight:500}`;
 }
 
 function decoratePlaceholder(ph: HTMLElement, light: boolean) {
   const { width, height } = placeholderSize(ph.getAttribute("style") ?? "");
   const small = (width !== null && width < SMALL_IMAGE) || (height !== null && height < 48);
-  if (small) ph.classList.add("stoke-small");
+  if (small) ph.classList.add("mailbo-small");
   else if (!light || width === null && height === null) {
     const tile = height === null ? 112 : Math.round(Math.min(240, Math.max(88, height * 0.65)));
     ph.setAttribute("style", `width:100%;height:${tile}px;box-sizing:border-box`);
   }
-  const label = ph.getAttribute("data-stoke-placeholder") === "missing" ? "Bild nicht verfügbar" : "Bild nicht geladen";
+  const label = ph.getAttribute("data-mailbo-placeholder") === "missing" ? "Bild nicht verfügbar" : "Bild nicht geladen";
   const alt = ph.textContent?.trim();
   ph.setAttribute("role", "img");
   ph.setAttribute("aria-label", alt ? `${label}: ${alt}` : label);
@@ -149,7 +149,7 @@ export function replaceFailedImages(doc: Document, light: boolean): boolean {
     }
     if (img.naturalWidth) continue;
     const slot = doc.createElement("span");
-    slot.dataset.stokePlaceholder = "missing";
+    slot.dataset.mailboPlaceholder = "missing";
     slot.textContent = img.alt;
     const { width, height } = placeholderSize(img.getAttribute("style") ?? "");
     const size = [
@@ -173,30 +173,30 @@ export function prepareMailHtml(html: string): PreparedMail {
   const doc = new DOMParser().parseFromString(html, "text/html");
   const light = hasOwnBackground(doc);
 
-  for (const link of doc.querySelectorAll("a[href], a[data-stoke-href]")) {
+  for (const link of doc.querySelectorAll("a[href], a[data-mailbo-href]")) {
     const href = link.getAttribute("href");
-    link.removeAttribute("data-stoke-href");
+    link.removeAttribute("data-mailbo-href");
     link.removeAttribute("target");
     if (!href || href.startsWith("#")) continue;
     // Keep link styling while preventing native activation of the destination.
     link.setAttribute("href", "#");
     link.setAttribute("tabindex", "-1");
-    link.setAttribute("data-stoke-href", href);
+    link.setAttribute("data-mailbo-href", href);
   }
 
-  for (const ph of doc.querySelectorAll<HTMLElement>("[data-stoke-placeholder]")) decoratePlaceholder(ph, light);
+  for (const ph of doc.querySelectorAll<HTMLElement>("[data-mailbo-placeholder]")) decoratePlaceholder(ph, light);
 
-  for (const a of doc.querySelectorAll<HTMLAnchorElement>('a[data-stoke-cleaned="true"][data-stoke-host]')) {
+  for (const a of doc.querySelectorAll<HTMLAnchorElement>('a[data-mailbo-cleaned="true"][data-mailbo-host]')) {
     const hint = doc.createElement("span");
-    hint.className = "stoke-link-hint";
+    hint.className = "mailbo-link-hint";
     hint.setAttribute("aria-hidden", "true");
-    hint.textContent = `${displayHost(a.getAttribute("data-stoke-host")!)} · Tracking-Parameter entfernt`;
+    hint.textContent = `${displayHost(a.getAttribute("data-mailbo-host")!)} · Tracking-Parameter entfernt`;
     a.after(hint);
   }
 
-  doc.querySelectorAll("style:not([data-stoke-sanitized])").forEach((style) => style.remove());
+  doc.querySelectorAll("style:not([data-mailbo-sanitized])").forEach((style) => style.remove());
   // Rust emits this marker only after tokenising the stylesheet and removing unsafe CSS.
-  const senderStyleNodes = [...doc.querySelectorAll("style[data-stoke-sanitized]")];
+  const senderStyleNodes = [...doc.querySelectorAll("style[data-mailbo-sanitized]")];
   const senderStyles = senderStyleNodes
     .map((style) => style.textContent ?? "")
     .filter((style) => style && !style.includes("<"))

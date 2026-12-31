@@ -7,13 +7,12 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use stoke_core::util::text_to_html;
-use stoke_core::{
-    ActionResult, Address, ComposeMode, DraftInput, Folder, Id, MessageDetail, Origin,
-    RemoteImageScope, StokeEvent, ThreadAction, ThreadPage, ThreadQuery, ThreadSummary,
-    UnsubscribeResult,
+use mailbo_core::util::text_to_html;
+use mailbo_core::{
+    ActionResult, Address, ComposeMode, DraftInput, Folder, Id, MailboEvent, MessageDetail, Origin,
+    RemoteImageScope, ThreadAction, ThreadPage, ThreadQuery, ThreadSummary, UnsubscribeResult,
 };
-use stoke_privacy::{UnsubscribeAction, clean_link};
+use mailbo_privacy::{UnsubscribeAction, clean_link};
 
 use crate::core::{BodyFetch, Core};
 use crate::error::{AppError, AppResult};
@@ -163,7 +162,7 @@ impl Core {
                     Ok(()) => {
                         state.remove(&message_id);
                         drop(state);
-                        events.emit(StokeEvent::MailChanged {
+                        events.emit(MailboEvent::MailChanged {
                             account_ids: vec![account_id],
                         });
                     }
@@ -337,7 +336,7 @@ impl Core {
                 "Dieser Anhang kann Programme enthalten oder beim Öffnen Dateien entpacken. Sichere ihn und öffne ihn bewusst.",
             ));
         }
-        stoke_sync::quarantine_attachment(&path).map_err(|error| {
+        mailbo_sync::quarantine_attachment(&path).map_err(|error| {
             tracing::warn!(error = %error, "quarantine attachment before opening");
             AppError::invalid(
                 "Der Anhang konnte nicht sicher markiert werden und wurde nicht geöffnet.",
@@ -352,7 +351,7 @@ impl Core {
             return Ok(());
         };
         let temporary = copy_to_temporary(&path, &target)?;
-        if let Err(error) = stoke_sync::quarantine_attachment(&temporary) {
+        if let Err(error) = mailbo_sync::quarantine_attachment(&temporary) {
             let _ = std::fs::remove_file(&temporary);
             tracing::warn!(error = %error, "quarantine saved attachment");
             return Err(AppError::invalid(
@@ -376,7 +375,7 @@ fn copy_to_temporary(source: &Path, target: &Path) -> io::Result<PathBuf> {
         let mut random = [0u8; 16];
         getrandom::fill(&mut random).map_err(|error| io::Error::other(error.to_string()))?;
         let suffix: String = random.iter().map(|byte| format!("{byte:02x}")).collect();
-        let temporary = directory.join(format!(".stoke-{suffix}.tmp"));
+        let temporary = directory.join(format!(".mailbo-{suffix}.tmp"));
         match OpenOptions::new()
             .write(true)
             .create_new(true)

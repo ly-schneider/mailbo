@@ -1,9 +1,9 @@
-// Mail bodies exactly as stoke-privacy hands them over (see docs/architecture.md,
+// Mail bodies exactly as mailbo-privacy hands them over (see docs/architecture.md,
 // "Mail rendering and privacy"): remote images become
-// `<span data-stoke-placeholder>` with the image's size inline and the alt text
-// as content; links carry rel, target, `data-stoke-host` and, when it applies,
-// `data-stoke-cleaned` and `data-stoke-mismatch`. The "loaded" variants stand
-// in for images fetched through stoke-remote; they are local SVGs so the mock
+// `<span data-mailbo-placeholder>` with the image's size inline and the alt text
+// as content; links carry rel, target, `data-mailbo-host` and, when it applies,
+// `data-mailbo-cleaned` and `data-mailbo-mismatch`. The "loaded" variants stand
+// in for images fetched through mailbo-remote; they are local SVGs so the mock
 // never touches the network.
 
 function svg(width: number, height: number, body: string, bg: string): string {
@@ -15,7 +15,7 @@ function svg(width: number, height: number, body: string, bg: string): string {
 function image(alt: string, width: number, height: number, src: string | null, kind: "blocked" | "missing" = "blocked"): string {
   if (src) return `<img src="${src}" alt="${alt}" width="${width}" height="${height}">`;
   const style = `display:inline-block;width:${width}px;aspect-ratio:${width}/${height};max-width:100%;box-sizing:border-box;overflow:hidden`;
-  return `<span data-stoke-placeholder="${kind}" style="${style}" title="${alt}">${alt}</span>`;
+  return `<span data-mailbo-placeholder="${kind}" style="${style}" title="${alt}">${alt}</span>`;
 }
 
 /** A link as the sanitiser leaves it. */
@@ -24,10 +24,10 @@ function link(href: string, text: string, opts: { cleaned?: boolean; mismatch?: 
   const attrs = [
     `href="${href}"`,
     opts.style ? `style="${opts.style}"` : "",
-    opts.cleaned ? `data-stoke-cleaned="true"` : "",
-    `data-stoke-host="${host}"`,
+    opts.cleaned ? `data-mailbo-cleaned="true"` : "",
+    `data-mailbo-host="${host}"`,
     `target="_blank"`,
-    opts.mismatch ? `data-stoke-mismatch="true"` : "",
+    opts.mismatch ? `data-mailbo-mismatch="true"` : "",
     `rel="noopener noreferrer"`,
   ].filter(Boolean);
   return `<a ${attrs.join(" ")}>${text}</a>`;

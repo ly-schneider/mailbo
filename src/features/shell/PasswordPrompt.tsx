@@ -54,7 +54,7 @@ function Prompt({ account }: { account: Account }) {
           </div>
         </div>
         <p className="mt-4 text-small text-ink-secondary">
-          Der Server hat das gespeicherte Passwort abgelehnt. Gib es neu ein, Stoke legt es im macOS-Schlüsselbund ab.
+          Der Server hat das gespeicherte Passwort abgelehnt. Gib es neu ein, Mailbo legt es im macOS-Schlüsselbund ab.
         </p>
         <label className="mt-4 flex h-[42px] items-center gap-2.5 rounded-row bg-pane px-3.5 focus-within:ring-1 focus-within:ring-ink-tertiary">
           <LockSimpleIcon size={15} className="shrink-0 text-ink-tertiary" />

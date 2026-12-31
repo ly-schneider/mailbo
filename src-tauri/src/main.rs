@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    stoke_app_lib::run()
+    mailbo_app_lib::run()
 }

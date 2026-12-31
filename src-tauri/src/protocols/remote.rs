@@ -103,12 +103,12 @@ mod tests {
         );
     }
 
-    /// Needs the network: `cargo test -p stoke-app -- --ignored live_`.
+    /// Needs the network: `cargo test -p mailbo-app -- --ignored live_`.
     #[tokio::test]
     #[ignore]
     async fn live_remote_image_through_redirect() {
         let client = net::client(net::IMAGE_TIMEOUT).unwrap();
-        let url = Url::parse("https://picsum.photos/seed/stoke-alpina/600/240").unwrap();
+        let url = Url::parse("https://picsum.photos/seed/mailbo-alpina/600/240").unwrap();
         let (mime, bytes) = fetch_image(&client, &url).await.unwrap();
         assert!(mime.starts_with("image/"));
         assert!(bytes.len() > 1000);

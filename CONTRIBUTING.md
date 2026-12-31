@@ -21,7 +21,7 @@ For anything bigger than a small fix, open an issue first so we can agree on the
 
 ## Licensing of contributions
 
-Stoke is licensed under the [Business Source License 1.1](LICENSE), and the licensor also sells commercial licenses. To keep that possible, by submitting a contribution you agree that:
+Mailbo is licensed under the [Business Source License 1.1](LICENSE), and the licensor also sells commercial licenses. To keep that possible, by submitting a contribution you agree that:
 
 - you wrote it or otherwise have the right to submit it, and
 - you grant Leys Services a perpetual, worldwide, non-exclusive, royalty-free, irrevocable license to use, modify, sublicense and distribute your contribution under the project's license and under any other license, including commercial ones.

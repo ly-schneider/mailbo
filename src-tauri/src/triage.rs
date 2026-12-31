@@ -10,12 +10,12 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
-use stoke_ai::{AiError, Certainty, Classification, Classified, HeuristicInput, heuristics};
-use stoke_core::{
-    Category, Decider, FolderRole, Id, Rule, RuleAction, RuleHit, Settings, StokeEvent, TriageItem,
-    TriageReport, TriageResult, TriageState, evaluate_rules,
+use mailbo_ai::{AiError, Certainty, Classification, Classified, HeuristicInput, heuristics};
+use mailbo_core::{
+    Category, Decider, FolderRole, Id, MailboEvent, Rule, RuleAction, RuleHit, Settings,
+    TriageItem, TriageReport, TriageResult, TriageState, evaluate_rules,
 };
-use stoke_privacy::strip_invisible;
+use mailbo_privacy::strip_invisible;
 use tokio::sync::{Notify, Semaphore};
 
 use crate::ai::{mail_for_ai, visible_body};
@@ -213,13 +213,13 @@ impl Core {
             return;
         }
         if !report.account_ids.is_empty() {
-            self.emit(StokeEvent::MailChanged {
+            self.emit(MailboEvent::MailChanged {
                 account_ids: report.account_ids.clone(),
             });
         }
         for id in &report.activity_ids {
             match self.store.activity_get(*id) {
-                Ok(entry) => self.emit(StokeEvent::Activity { entry }),
+                Ok(entry) => self.emit(MailboEvent::Activity { entry }),
                 Err(e) => tracing::warn!(error = %e, "read activity"),
             }
         }

@@ -16,7 +16,7 @@ const readerTitle = (name: string | RegExp) => screen.findByRole("heading", { le
 
 describe("mailbox", () => {
   it("persists the sidebar account order without changing the composer’s default sender", async () => {
-    const storageKey = "stoke.sidebarAccountOrder";
+    const storageKey = "mailbo.sidebarAccountOrder";
     localStorage.removeItem(storageKey);
     const user = userEvent.setup();
     const { mock, unmount } = renderApp();
@@ -79,7 +79,7 @@ describe("mailbox", () => {
   });
 
   it("resizes the navigation by dragging and the list with the keyboard", async () => {
-    localStorage.removeItem("stoke.paneWidths");
+    localStorage.removeItem("mailbo.paneWidths");
     const { unmount } = renderApp();
     try {
       const navigation = await screen.findByRole("separator", { name: "Breite der Navigation" });
@@ -93,10 +93,10 @@ describe("mailbox", () => {
       const before = Number(list.getAttribute("aria-valuenow"));
       fireEvent.keyDown(list, { key: "ArrowLeft" });
       expect(list).toHaveAttribute("aria-valuenow", String(before - 8));
-      expect(JSON.parse(localStorage.getItem("stoke.paneWidths") ?? "{}")).toMatchObject({ navigation: 260, list: before - 8 });
+      expect(JSON.parse(localStorage.getItem("mailbo.paneWidths") ?? "{}")).toMatchObject({ navigation: 260, list: before - 8 });
     } finally {
       unmount();
-      localStorage.removeItem("stoke.paneWidths");
+      localStorage.removeItem("mailbo.paneWidths");
     }
   });
 
@@ -196,21 +196,21 @@ describe("mailbox", () => {
 
 describe("mail html", () => {
   const placeholder =
-    '<span data-stoke-placeholder="blocked" style="display:inline-block;width:600px;aspect-ratio:600/200;max-width:100%;box-sizing:border-box;overflow:hidden" title="Zug">Zug</span>';
+    '<span data-mailbo-placeholder="blocked" style="display:inline-block;width:600px;aspect-ratio:600/200;max-width:100%;box-sizing:border-box;overflow:hidden" title="Zug">Zug</span>';
   const cleanedLink =
-    '<a href="https://www.sbb.ch/x" data-stoke-cleaned="true" data-stoke-host="www.sbb.ch" target="_blank" rel="noopener noreferrer">Fahrplan</a>';
+    '<a href="https://www.sbb.ch/x" data-mailbo-cleaned="true" data-mailbo-host="www.sbb.ch" target="_blank" rel="noopener noreferrer">Fahrplan</a>';
 
   it("wraps mail in its own CSP and a no-referrer policy", () => {
     const { srcdoc } = prepareMailHtml("<p>Hallo</p>");
     expect(srcdoc).toContain(`<meta http-equiv="Content-Security-Policy" content="${MAIL_CSP}">`);
     expect(MAIL_CSP).toContain("default-src 'none'");
-    expect(MAIL_CSP).toContain("img-src stoke-remote: stoke-att: data:");
+    expect(MAIL_CSP).toContain("img-src mailbo-remote: mailbo-att: data:");
     expect(srcdoc).toContain('<meta name="referrer" content="no-referrer">');
   });
 
   it("keeps only Rust-sanitized stylesheet rules before the reader styles", () => {
     const sanitized =
-      '<style data-stoke-sanitized>.newsletter-title{color:#24364b;font-size:24px}</style><h1 class="newsletter-title">Quarterly update</h1>';
+      '<style data-mailbo-sanitized>.newsletter-title{color:#24364b;font-size:24px}</style><h1 class="newsletter-title">Quarterly update</h1>';
     const raw = '<style>.untrusted{display:none}</style><p>Newsletter body</p>';
     const srcdoc = prepareMailHtml(`${sanitized}${raw}`).srcdoc;
     const doc = new DOMParser().parseFromString(srcdoc, "text/html");
@@ -226,28 +226,28 @@ describe("mail html", () => {
 
   it("turns sanitiser placeholders into tiles and keeps the alt text for screen readers", () => {
     const doc = new DOMParser().parseFromString(prepareMailHtml(`<p>Hallo</p>${placeholder}`).srcdoc, "text/html");
-    const tile = doc.querySelector("[data-stoke-placeholder]")!;
+    const tile = doc.querySelector("[data-mailbo-placeholder]")!;
     expect(tile.getAttribute("aria-label")).toBe("Bild nicht geladen: Zug");
     expect(tile.textContent).toBe("Zug");
     expect(tile.getAttribute("style")).toBe("width:100%;height:130px;box-sizing:border-box");
   });
 
-  it("replaces every failed image with a Stoke tile and leaves loaded and pending images alone", () => {
-    const doc = new DOMParser().parseFromString('<img alt="A" src="stoke-remote:a"><img alt="B" width="24" height="24" src="stoke-att:b"><img alt="C" src="stoke-att:c"><img alt="D" src="stoke-att:d">', "text/html");
+  it("replaces every failed image with a Mailbo tile and leaves loaded and pending images alone", () => {
+    const doc = new DOMParser().parseFromString('<img alt="A" src="mailbo-remote:a"><img alt="B" width="24" height="24" src="mailbo-att:b"><img alt="C" src="mailbo-att:c"><img alt="D" src="mailbo-att:d">', "text/html");
     [...doc.images].forEach((image, index) => Object.defineProperties(image, {
       complete: { value: index !== 3 }, naturalWidth: { value: index === 2 ? 150 : 0 },
     }));
     expect(replaceFailedImages(doc, false)).toBe(true);
-    expect([...doc.querySelectorAll("[data-stoke-placeholder]")].map((tile) => tile.getAttribute("aria-label")))
+    expect([...doc.querySelectorAll("[data-mailbo-placeholder]")].map((tile) => tile.getAttribute("aria-label")))
       .toEqual(["Bild nicht verfügbar: A", "Bild nicht verfügbar: B"]);
-    expect(doc.querySelector(".stoke-small")?.textContent).toBe("B");
+    expect(doc.querySelector(".mailbo-small")?.textContent).toBe("B");
     expect([...doc.images].map((image) => image.alt)).toEqual(["C", "D"]);
   });
 
   it("keeps the sanitiser's sizing inside mail with its own layout", () => {
     const html = `<table bgcolor="#fff"><tr><td>${placeholder}</td></tr></table>`;
     const doc = new DOMParser().parseFromString(prepareMailHtml(html).srcdoc, "text/html");
-    expect(doc.querySelector("[data-stoke-placeholder]")!.getAttribute("style")).toContain("aspect-ratio:600/200");
+    expect(doc.querySelector("[data-mailbo-placeholder]")!.getAttribute("style")).toContain("aspect-ratio:600/200");
   });
 
   it("reads placeholder sizes from width with aspect ratio or explicit height", () => {
@@ -257,32 +257,32 @@ describe("mail html", () => {
   });
 
   it("adds the tracking pill only to links the sanitiser cleaned", () => {
-    const { srcdoc } = prepareMailHtml(`${cleanedLink} <a href="https://github.com" data-stoke-host="github.com">GitHub</a>`);
-    const hints = new DOMParser().parseFromString(srcdoc, "text/html").querySelectorAll("span.stoke-link-hint");
+    const { srcdoc } = prepareMailHtml(`${cleanedLink} <a href="https://github.com" data-mailbo-host="github.com">GitHub</a>`);
+    const hints = new DOMParser().parseFromString(srcdoc, "text/html").querySelectorAll("span.mailbo-link-hint");
     expect([...hints].map((h) => h.textContent)).toEqual(["sbb.ch · Tracking-Parameter entfernt"]);
   });
 
   it("keeps external destinations on the overlay and preserves local fragments", () => {
     const html = [
-      '<a href="https://shop.example/order?x=1&amp;y=2" target="_blank" data-stoke-host="shop.example">Order</a>',
+      '<a href="https://shop.example/order?x=1&amp;y=2" target="_blank" data-mailbo-host="shop.example">Order</a>',
       '<a href="mailto:help@example.org">Help</a>',
       '<a href="#details">Details</a>',
-      '<a data-stoke-href="https://shop.example">Plain text</a>',
+      '<a data-mailbo-href="https://shop.example">Plain text</a>',
       '<p id="details">Delivery details</p>',
     ].join("");
     const doc = new DOMParser().parseFromString(prepareMailHtml(html).srcdoc, "text/html");
     const [order, help, details, plain] = doc.querySelectorAll("a");
-    expect(order.getAttribute("data-stoke-href")).toBe("https://shop.example/order?x=1&y=2");
-    expect(order.getAttribute("data-stoke-host")).toBe("shop.example");
-    expect(help.getAttribute("data-stoke-href")).toBe("mailto:help@example.org");
+    expect(order.getAttribute("data-mailbo-href")).toBe("https://shop.example/order?x=1&y=2");
+    expect(order.getAttribute("data-mailbo-host")).toBe("shop.example");
+    expect(help.getAttribute("data-mailbo-href")).toBe("mailto:help@example.org");
     for (const link of [order, help]) {
       expect(link.getAttribute("href")).toBe("#");
       expect(link.getAttribute("tabindex")).toBe("-1");
       expect(link.hasAttribute("target")).toBe(false);
     }
     expect(details.getAttribute("href")).toBe("#details");
-    expect(details.hasAttribute("data-stoke-href")).toBe(false);
-    expect(plain.hasAttribute("data-stoke-href")).toBe(false);
+    expect(details.hasAttribute("data-mailbo-href")).toBe(false);
+    expect(plain.hasAttribute("data-mailbo-href")).toBe(false);
   });
 
   it("puts mail with its own backgrounds on a light card", () => {

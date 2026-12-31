@@ -20,7 +20,7 @@ function clamp(value: number, min: number, max: number) {
 }
 
 function storageKey(id: string) {
-  return `stoke.dialogSize.${id}`;
+  return `mailbo.dialogSize.${id}`;
 }
 
 function loadSize(spec: DialogSize): Size {

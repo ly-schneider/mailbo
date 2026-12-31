@@ -23,7 +23,7 @@ export function modelLabel(m: { id: string; name: string }): string {
     .join(" ");
 }
 
-/** A real install registers an absolute path; the end ("…/debug/stoke mcp") is what matters. */
+/** A real install registers an absolute path; the end ("…/debug/mailbo mcp") is what matters. */
 export function shortCommand(command: string): string {
   if (command.length <= 34) return command;
   const [exe, ...args] = command.split(" ");

@@ -80,7 +80,7 @@ function AccountRow({
   );
 }
 
-/** What stoke-import skipped or could not read, as it wrote it. Quiet, below the list. */
+/** What mailbo-import skipped or could not read, as it wrote it. Quiet, below the list. */
 function ImportNotes({ notes }: { notes: string[] }) {
   if (notes.length === 0) return null;
   return (
@@ -140,13 +140,13 @@ export function FirstRun({ onDone }: { onDone: () => void }) {
       <div data-tauri-drag-region className="fixed inset-x-0 top-0 h-10" />
       <div className="flex w-full max-w-[1166px] items-center justify-between gap-16">
         <div className="max-w-[480px] min-w-0">
-          <img src={wordmark} alt="Stoke" className="h-[34px] w-auto" draggable={false} />
+          <img src={wordmark} alt="Mailbo" className="h-[34px] w-auto" draggable={false} />
           <h1 className="mt-[37px] text-display-xl">
-            {data?.found && n > 0 ? (n === 1 ? "1 Konto in Spark gefunden" : `${n} Konten in Spark gefunden`) : "Willkommen bei Stoke"}
+            {data?.found && n > 0 ? (n === 1 ? "1 Konto in Spark gefunden" : `${n} Konten in Spark gefunden`) : "Willkommen bei Mailbo"}
           </h1>
           <p className="mt-[17px] text-body-l text-ink-secondary">
             {data?.found && n > 0
-              ? "Stoke übernimmt Server, Ordner, Kontakte und blockierte Absender. Die Passwörter liegen bei Spark verschlüsselt, darum gibst du sie hier einmal neu ein."
+              ? "Mailbo übernimmt Server, Ordner, Kontakte und blockierte Absender. Die Passwörter liegen bei Spark verschlüsselt, darum gibst du sie hier einmal neu ein."
               : "Richte dein erstes Konto ein. Server und Passwort bekommst du von deinem Anbieter."}
           </p>
           {data?.found && n > 0 && (
@@ -159,7 +159,7 @@ export function FirstRun({ onDone }: { onDone: () => void }) {
           <div className="mt-[37px] flex items-center gap-2">
             {showContinue ? (
               <Button size="lg" variant="primary" onClick={onDone}>
-                Weiter zu Stoke
+                Weiter zu Mailbo
                 <ArrowRightIcon size={16} />
               </Button>
             ) : (

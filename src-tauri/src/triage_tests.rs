@@ -1,13 +1,13 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use stoke_core::{
+use mailbo_core::{
     Address, BodyInput, Category, ContactPatch, FolderRole, FolderSyncState, Id, IncomingMessage,
-    Origin, RuleAction, RuleCondition, RuleField, RuleInput, RuleMatch, RuleOp, SettingsPatch,
-    StokeEvent,
+    MailboEvent, Origin, RuleAction, RuleCondition, RuleField, RuleInput, RuleMatch, RuleOp,
+    SettingsPatch,
 };
-use stoke_sync::SecretStore;
-use stoke_sync::secrets::OPENROUTER_KEY;
+use mailbo_sync::SecretStore;
+use mailbo_sync::secrets::OPENROUTER_KEY;
 
 use super::*;
 use crate::core::now_ms;
@@ -58,7 +58,7 @@ fn with_text(mut m: IncomingMessage, text: &str) -> IncomingMessage {
     m
 }
 
-fn record(app: &TestApp, id: Id) -> stoke_core::MessageRecord {
+fn record(app: &TestApp, id: Id) -> mailbo_core::MessageRecord {
     app.core.store.message_get(id).unwrap()
 }
 
@@ -89,7 +89,7 @@ fn heuristics_alone_sort_everything_without_ai() {
     assert_eq!(record(&app, stranger).category, Category::Other);
     assert_eq!(counts(&app), (0, 0), "no AI: everything is done");
     assert!(app.take_events().iter().any(
-        |e| matches!(e, StokeEvent::MailChanged { account_ids } if account_ids == &vec![app.account])
+        |e| matches!(e, MailboEvent::MailChanged { account_ids } if account_ids == &vec![app.account])
     ));
     assert_eq!(app.core.triage_pending().unwrap(), 0);
 }
@@ -190,7 +190,7 @@ fn rules_and_the_block_list_only_touch_mail_that_just_arrived() {
     let logged: Vec<String> = events
         .iter()
         .filter_map(|e| match e {
-            StokeEvent::Activity { entry } => Some(entry.summary.clone()),
+            MailboEvent::Activity { entry } => Some(entry.summary.clone()),
             _ => None,
         })
         .collect();
@@ -425,7 +425,7 @@ fn an_invalid_key_is_stored_and_stops_the_ai() {
     assert_eq!(server.count("/chat/completions"), 1);
     let s = app.core.settings_get().unwrap();
     assert_eq!(s.ai.api_key_valid, Some(false));
-    assert!(app.take_events().contains(&StokeEvent::SettingsChanged));
+    assert!(app.take_events().contains(&MailboEvent::SettingsChanged));
     assert_eq!(counts(&app), (0, 0));
     // The AI is off now: new mail is settled without a request.
     app.deliver(with_text(
@@ -634,7 +634,7 @@ fn a_refusal_in_eu_mode_with_eu_access_settles_only_that_mail() {
 
 #[test]
 fn failure_classes_are_mapped() {
-    use stoke_ai::AiError;
+    use mailbo_ai::AiError;
     assert_eq!(failure(&AiError::InvalidKey), Failure::KeyInvalid);
     assert_eq!(failure(&AiError::NoCredit), Failure::Pause(NO_CREDIT_PAUSE));
     assert_eq!(
@@ -791,7 +791,7 @@ fn a_long_thread_is_summarised_once_in_the_background() {
     assert!(
         app.take_events()
             .iter()
-            .any(|e| matches!(e, StokeEvent::MailChanged { .. }))
+            .any(|e| matches!(e, MailboEvent::MailChanged { .. }))
     );
     assert!(!server.requests()[0].body.contains(ACCOUNT_EMAIL));
 }
@@ -799,9 +799,9 @@ fn a_long_thread_is_summarised_once_in_the_background() {
 #[test]
 fn rewrite_needs_writing_help_and_returns_plain_text() {
     let (app, server) = with_ai(|_| crate::fake_openrouter::chat("Kürzer gesagt."));
-    let request = stoke_core::RewriteRequest {
+    let request = mailbo_core::RewriteRequest {
         text: "Das ist ein sehr langer Satz.".into(),
-        style: stoke_core::RewriteStyle::Shorter,
+        style: mailbo_core::RewriteStyle::Shorter,
         target_language: None,
     };
     assert_eq!(
@@ -1038,9 +1038,9 @@ fn no_mail_text_leaves_when_the_eu_region_is_out_of_reach() {
     assert_eq!(chat_requests_after_everything(no_eu), 0);
     let (app, server) = with_ai(|_| crate::fake_openrouter::chat("Kürzer."));
     no_eu(&app);
-    let request = stoke_core::RewriteRequest {
+    let request = mailbo_core::RewriteRequest {
         text: "Ein Entwurf.".into(),
-        style: stoke_core::RewriteStyle::Shorter,
+        style: mailbo_core::RewriteStyle::Shorter,
         target_language: None,
     };
     assert!(app.core.ai_rewrite(&request).is_err(), "fails closed");
@@ -1059,7 +1059,7 @@ fn the_ai_never_overrides_what_the_owner_set_by_hand() {
     app.core
         .threads_action(
             &[thread],
-            &stoke_core::ThreadAction::SetImportant { value: true },
+            &mailbo_core::ThreadAction::SetImportant { value: true },
         )
         .unwrap();
     assert!(matches!(

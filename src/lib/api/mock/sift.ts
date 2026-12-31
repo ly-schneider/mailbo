@@ -1,5 +1,5 @@
 // Sichten for the mock adapter: the queue, a stand-in for the AI, and siftApply with one undo.
-// The suggestion table mirrors stoke_ai::sift::suggest (docs/sichten.md); keep them in step.
+// The suggestion table mirrors mailbo_ai::sift::suggest (docs/sichten.md); keep them in step.
 
 import { ApiError } from "../errors";
 import type {

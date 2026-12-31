@@ -1,12 +1,12 @@
-//! Stoke's Tauri shell: commands, events, custom protocols, background timers.
+//! Mailbo's Tauri shell: commands, events, custom protocols, background timers.
 //!
-//! - `commands`: one command per `StokeApi` method, thin wrappers around `Core`.
+//! - `commands`: one command per `MailboApi` method, thin wrappers around `Core`.
 //! - `core` and `service`: the command logic, testable without a window.
-//! - `engine`: the seam for the mail engine ([`MailEngine`]); `sync` puts `stoke-sync` behind
+//! - `engine`: the seam for the mail engine ([`MailEngine`]); `sync` puts `mailbo-sync` behind
 //!   it and forwards its events, `ingest` is where new mail arrives.
-//! - `protocols` and `net`: `stoke-remote`, `stoke-att`, `stoke-logo` and their guards.
-//! - `background`: snooze wake-ups and noticing writes by the `stoke` CLI.
-//! - `demo`: sample data and a pretend server for `STOKE_DEMO=1`.
+//! - `protocols` and `net`: `mailbo-remote`, `mailbo-att`, `mailbo-logo` and their guards.
+//! - `background`: snooze wake-ups and noticing writes by the `mailbo` CLI.
+//! - `demo`: sample data and a pretend server for `MAILBO_DEMO=1`.
 
 mod ai;
 mod background;
@@ -20,6 +20,7 @@ mod events;
 #[cfg(test)]
 mod fake_openrouter;
 mod ingest;
+mod legacy;
 #[cfg(test)]
 mod live_tests;
 mod net;
@@ -36,10 +37,10 @@ mod triage;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use stoke_core::Store;
-use stoke_sync::imap::real::ImapConnector;
-use stoke_sync::smtp::SmtpMailer;
-use stoke_sync::{EngineConfig, Keychain, MemorySecrets, SecretStore};
+use mailbo_core::Store;
+use mailbo_sync::imap::real::ImapConnector;
+use mailbo_sync::smtp::SmtpMailer;
+use mailbo_sync::{EngineConfig, Keychain, MemorySecrets, SecretStore};
 use tauri::{App, Manager, RunEvent, WebviewWindowBuilder};
 
 pub use engine::{EngineError, EngineFuture, MailEngine};
@@ -54,7 +55,7 @@ const MAIN_WINDOW: &str = "main";
 
 fn init_logging() {
     let filter = tracing_subscriber::EnvFilter::try_from_default_env()
-        .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("warn,stoke_app_lib=info"));
+        .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("warn,mailbo_app_lib=info"));
     let _ = tracing_subscriber::fmt()
         .with_env_filter(filter)
         .with_writer(std::io::stderr)
@@ -65,23 +66,22 @@ fn env_flag(name: &str) -> bool {
     std::env::var(name).is_ok_and(|v| v == "1")
 }
 
-/// `STOKE_DATA_DIR` moves everything (for the demo and smoke tests); otherwise the usual
+/// `MAILBO_DATA_DIR` moves everything (for the demo and smoke tests); otherwise the usual
 /// macOS locations for the bundle identifier.
-fn resolve_paths(app: &App) -> tauri::Result<Paths> {
-    if let Some(dir) = std::env::var_os("STOKE_DATA_DIR").filter(|d| !d.is_empty()) {
+fn resolve_paths(app: &App) -> tauri::Result<(Paths, Option<legacy::StokeDirs>)> {
+    if let Some(dir) = std::env::var_os("MAILBO_DATA_DIR").filter(|d| !d.is_empty()) {
         let data = PathBuf::from(dir);
         let cache = data.join("cache");
-        return Ok(Paths::new(data, cache));
+        return Ok((Paths::new(data, cache), None));
     }
-    Ok(Paths::new(
-        app.path().app_data_dir()?,
-        app.path().app_cache_dir()?,
-    ))
+    let paths = Paths::new(app.path().app_data_dir()?, app.path().app_cache_dir()?);
+    let old = legacy::StokeDirs::beside(&paths);
+    Ok((paths, Some(old)))
 }
 
-/// The bundled `stoke` CLI next to the app binary, as the command to register with Claude.
+/// The bundled `mailbo` CLI next to the app binary, as the command to register with Claude.
 fn mcp_command() -> Option<String> {
-    let cli = std::env::current_exe().ok()?.with_file_name("stoke");
+    let cli = std::env::current_exe().ok()?.with_file_name("mailbo");
     cli.is_file().then(|| {
         let path = cli.to_string_lossy();
         if path.contains(char::is_whitespace) {
@@ -93,11 +93,19 @@ fn mcp_command() -> Option<String> {
 }
 
 fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
-    let demo = env_flag("STOKE_DEMO");
-    let paths = resolve_paths(app)?;
+    let demo = env_flag("MAILBO_DEMO");
+    let (paths, old) = resolve_paths(app)?;
+    if let Some(old) = &old
+        && old.move_to(&paths)?
+    {
+        tracing::info!("moved the Stoke database to Mailbo");
+    }
     paths.create_all()?;
     // The sync engine puts ops left running back into the queue when it starts.
     let store = Arc::new(Store::open(paths.db())?);
+    if let Some(old) = &old {
+        store.adopt_stoke_data(&old.roots(&paths))?;
+    }
 
     let events: Arc<dyn EventSink> = Arc::new(TauriEvents(app.handle().clone()));
     // Demo mode never touches the real Keychain or a mail server.
@@ -110,14 +118,14 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
             demo::DemoEngine::start(Arc::clone(&store), Arc::clone(&events), paths.attachments());
         (Arc::new(demo), Arc::new(MemorySecrets::default()), None)
     } else {
-        // STOKE_MEMORY_SECRETS=1 keeps passwords in memory only (smoke tests, a throwaway
-        // profile); otherwise the login Keychain, shared with `stoke-sync` by name.
-        let secrets: Arc<dyn SecretStore> = if env_flag("STOKE_MEMORY_SECRETS") {
+        // MAILBO_MEMORY_SECRETS=1 keeps passwords in memory only (smoke tests, a throwaway
+        // profile); otherwise the login Keychain, shared with `mailbo-sync` by name.
+        let secrets: Arc<dyn SecretStore> = if env_flag("MAILBO_MEMORY_SECRETS") {
             Arc::new(MemorySecrets::default())
         } else {
             Arc::new(Keychain::default())
         };
-        let engine = stoke_sync::Engine::with_parts(
+        let engine = mailbo_sync::Engine::with_parts(
             Arc::clone(&store),
             paths.cache_dir.clone(),
             Arc::clone(&secrets),
@@ -141,7 +149,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         paths,
         http: net::client(net::UNSUBSCRIBE_TIMEOUT)?,
         mcp_command: mcp_command(),
-        spark_dir: stoke_import::locate,
+        spark_dir: mailbo_import::locate,
         ai: ai::AiConfig::default(),
     }));
     core.startup_cleanup();
@@ -237,7 +245,7 @@ pub fn run() {
     let app = match app {
         Ok(app) => app,
         Err(e) => {
-            tracing::error!(error = %e, "Stoke could not start");
+            tracing::error!(error = %e, "Mailbo could not start");
             std::process::exit(1);
         }
     };

@@ -36,7 +36,7 @@ export interface UiState {
   expandedAccounts: Id[];
 }
 
-const EXPANDED_KEY = "stoke.expandedAccounts";
+const EXPANDED_KEY = "mailbo.expandedAccounts";
 
 function loadExpanded(): Id[] {
   try {

@@ -2465,6 +2465,128 @@ dependencies = [
 ]
 
 [[package]]
+name = "mailbo-ai"
+version = "0.1.0"
+dependencies = [
+ "mailbo-core",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+]
+
+[[package]]
+name = "mailbo-app"
+version = "0.1.0"
+dependencies = [
+ "async-imap",
+ "futures",
+ "getrandom 0.3.4",
+ "mailbo-ai",
+ "mailbo-core",
+ "mailbo-import",
+ "mailbo-privacy",
+ "mailbo-sync",
+ "percent-encoding",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "tauri-plugin-notification",
+ "tauri-plugin-opener",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "url",
+]
+
+[[package]]
+name = "mailbo-core"
+version = "0.1.0"
+dependencies = [
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "mailbo-import"
+version = "0.1.0"
+dependencies = [
+ "mailbo-core",
+ "rusqlite",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "mailbo-mcp"
+version = "0.1.0"
+dependencies = [
+ "mailbo-core",
+ "mailbo-privacy",
+ "rmcp",
+ "rusqlite",
+ "schemars 1.2.3",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "mailbo-privacy"
+version = "0.1.0"
+dependencies = [
+ "ammonia",
+ "base64 0.23.1",
+ "cssparser",
+ "dom_query",
+ "imagesize",
+ "percent-encoding",
+ "proptest",
+ "serde",
+ "serde_json",
+ "url",
+]
+
+[[package]]
+name = "mailbo-sync"
+version = "0.1.0"
+dependencies = [
+ "async-imap",
+ "futures",
+ "keyring",
+ "lettre",
+ "mail-parser",
+ "mailbo-core",
+ "mailbo-privacy",
+ "rustls",
+ "rustls-platform-verifier",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-rustls",
+ "tokio-util",
+ "tracing",
+ "tracing-subscriber",
+ "xattr",
+]
+
+[[package]]
 name = "maplit"
 version = "1.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4136,128 +4258,6 @@ name = "static_vcruntime"
 version = "3.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ff7589a1859b09232522bb9edf076ca7fcf14ded96685d3fa629db73023ffbb7"
-
-[[package]]
-name = "stoke-ai"
-version = "0.1.0"
-dependencies = [
- "reqwest",
- "serde",
- "serde_json",
- "stoke-core",
- "thiserror 2.0.21",
- "tokio",
-]
-
-[[package]]
-name = "stoke-app"
-version = "0.1.0"
-dependencies = [
- "async-imap",
- "futures",
- "getrandom 0.3.4",
- "percent-encoding",
- "reqwest",
- "serde",
- "serde_json",
- "stoke-ai",
- "stoke-core",
- "stoke-import",
- "stoke-privacy",
- "stoke-sync",
- "tauri",
- "tauri-build",
- "tauri-plugin-dialog",
- "tauri-plugin-notification",
- "tauri-plugin-opener",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
- "tracing-subscriber",
- "url",
-]
-
-[[package]]
-name = "stoke-core"
-version = "0.1.0"
-dependencies = [
- "rusqlite",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "stoke-import"
-version = "0.1.0"
-dependencies = [
- "rusqlite",
- "serde_json",
- "stoke-core",
- "tempfile",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "stoke-mcp"
-version = "0.1.0"
-dependencies = [
- "rmcp",
- "rusqlite",
- "schemars 1.2.3",
- "serde",
- "serde_json",
- "stoke-core",
- "stoke-privacy",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "stoke-privacy"
-version = "0.1.0"
-dependencies = [
- "ammonia",
- "base64 0.23.1",
- "cssparser",
- "dom_query",
- "imagesize",
- "percent-encoding",
- "proptest",
- "serde",
- "serde_json",
- "url",
-]
-
-[[package]]
-name = "stoke-sync"
-version = "0.1.0"
-dependencies = [
- "async-imap",
- "futures",
- "keyring",
- "lettre",
- "mail-parser",
- "rustls",
- "rustls-platform-verifier",
- "serde",
- "serde_json",
- "stoke-core",
- "stoke-privacy",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "tokio-rustls",
- "tokio-util",
- "tracing",
- "tracing-subscriber",
- "xattr",
-]
 
 [[package]]
 name = "stop-token"

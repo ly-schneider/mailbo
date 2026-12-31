@@ -1,9 +1,9 @@
-//! One Tauri command per `StokeApi` method (`src/lib/api/types.ts`). Each runs the matching
+//! One Tauri command per `MailboApi` method (`src/lib/api/types.ts`). Each runs the matching
 //! `Core` method on the blocking pool and turns errors into short German strings.
 
 use std::sync::Arc;
 
-use stoke_core::{
+use mailbo_core::{
     Account, AccountInput, ActionResult, ActivityEntry, AiModel, ComposeMode, Contact,
     ContactDetail, ContactFilter, ContactInput, ContactPatch, Draft, DraftInput, Folder, Id,
     McpAccess, MessageDetail, RemoteImageScope, RewriteRequest, Rule, RuleInput, Settings,

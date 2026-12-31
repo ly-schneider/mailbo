@@ -10,8 +10,8 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
-use stoke_core::{Id, StokeEvent, Store};
-use stoke_sync::SecretStore;
+use mailbo_core::{Id, MailboEvent, Store};
+use mailbo_sync::SecretStore;
 
 use crate::ai::{AiConfig, AiState};
 use crate::desktop::Desktop;
@@ -24,7 +24,7 @@ use crate::triage::TriageHandle;
 pub struct Core {
     pub store: Arc<Store>,
     pub engine: Arc<dyn MailEngine>,
-    /// The Keychain (names from `stoke_sync::secrets`); blocking calls.
+    /// The Keychain (names from `mailbo_sync::secrets`); blocking calls.
     pub secrets: Arc<dyn SecretStore>,
     pub desktop: Arc<dyn Desktop>,
     pub events: Arc<dyn EventSink>,
@@ -86,7 +86,7 @@ impl Core {
         tauri::async_runtime::block_on(fut)
     }
 
-    pub(crate) fn emit(&self, event: StokeEvent) {
+    pub(crate) fn emit(&self, event: MailboEvent) {
         self.events.emit(event);
     }
 
@@ -98,7 +98,7 @@ impl Core {
         }
         account_ids.sort_unstable();
         account_ids.dedup();
-        self.emit(StokeEvent::MailChanged { account_ids });
+        self.emit(MailboEvent::MailChanged { account_ids });
     }
 
     pub(crate) fn all_account_ids(&self) -> Vec<Id> {

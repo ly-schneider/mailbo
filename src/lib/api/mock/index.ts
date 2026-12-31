@@ -18,8 +18,8 @@ import type {
   RewriteRequest,
   Rule,
   Settings,
-  StokeApi,
-  StokeEvent,
+  MailboApi,
+  MailboEvent,
   ActionResult,
   ThreadAction,
   ThreadPage,
@@ -57,12 +57,12 @@ export interface MockOptions {
   syncTick?: number;
   /** How long a pending body takes to "download", in ms. */
   bodyDelay?: number;
-  /** firstrun only: include the notes stoke-import writes for skipped items. Default true. */
+  /** firstrun only: include the notes mailbo-import writes for skipped items. Default true. */
   sparkNotes?: boolean;
   now?: number;
 }
 
-export interface MockApi extends StokeApi {
+export interface MockApi extends MailboApi {
   state: MockState;
   /** Drops a new mail into the first inbox, as if it had just synced. */
   simulateIncoming(): void;
@@ -99,7 +99,7 @@ export function createMockApi(options: MockOptions = browserDefaults()): MockApi
   if (options.scenario === "firstrun") {
     s.accounts.forEach((a) => hidden.add(a.id));
     s.spark.accounts.forEach((a) => (a.alreadyAdded = false));
-    // The sentences stoke-import writes for what it skips.
+    // The sentences mailbo-import writes for what it skips.
     s.spark.notes =
       options.sparkNotes === false
         ? []
@@ -126,8 +126,8 @@ export function createMockApi(options: MockOptions = browserDefaults()): MockApi
     set(5, { kind: "error", message: "Der Server hat die Anmeldung abgelehnt: Zertifikat abgelaufen." });
   }
 
-  const listeners = new Set<(e: StokeEvent) => void>();
-  const emit = (event: StokeEvent) => {
+  const listeners = new Set<(e: MailboEvent) => void>();
+  const emit = (event: MailboEvent) => {
     setTimeout(() => listeners.forEach((l) => l(event)), latency);
   };
   const mailChanged = (...accountIds: Id[]) => emit({ type: "mailChanged", accountIds: [...new Set(accountIds)] });
@@ -469,7 +469,7 @@ export function createMockApi(options: MockOptions = browserDefaults()): MockApi
 
   // ---------- API ----------
 
-  const impl: StokeApi = {
+  const impl: MailboApi = {
     async accountsList() {
       return visibleAccounts().map((a) => ({
         ...a,
@@ -1139,7 +1139,7 @@ export function createMockApi(options: MockOptions = browserDefaults()): MockApi
     },
 
     async onEvent(handler) {
-      const entry = (event: StokeEvent) => handler(event);
+      const entry = (event: MailboEvent) => handler(event);
       listeners.add(entry);
       return () => listeners.delete(entry);
     },
@@ -1164,8 +1164,8 @@ export function createMockApi(options: MockOptions = browserDefaults()): MockApi
 
   // Every call goes through a simulated round trip and returns a copy, so
   // cached UI state never aliases the mock's internals.
-  const wrapped = {} as StokeApi;
-  for (const key of Object.keys(impl) as (keyof StokeApi)[]) {
+  const wrapped = {} as MailboApi;
+  for (const key of Object.keys(impl) as (keyof MailboApi)[]) {
     const fn = impl[key] as (...args: unknown[]) => Promise<unknown>;
     (wrapped as unknown as Record<string, unknown>)[key] =
       key === "onEvent"

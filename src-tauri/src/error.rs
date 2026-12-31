@@ -5,17 +5,17 @@ use crate::engine::EngineError;
 #[derive(Debug, thiserror::Error)]
 pub enum AppError {
     #[error("{0}")]
-    Store(#[from] stoke_core::Error),
+    Store(#[from] mailbo_core::Error),
 
     #[error("{0}")]
     Engine(#[from] EngineError),
 
-    /// The Keychain or the sync engine; `stoke-sync` keeps passwords out of its messages.
+    /// The Keychain or the sync engine; `mailbo-sync` keeps passwords out of its messages.
     #[error("{0}")]
-    Sync(#[from] stoke_sync::Error),
+    Sync(#[from] mailbo_sync::Error),
 
     #[error("{0}")]
-    Import(#[from] stoke_import::ImportError),
+    Import(#[from] mailbo_import::ImportError),
 
     #[error("{0}")]
     Invalid(String),
@@ -24,9 +24,9 @@ pub enum AppError {
     #[error("Dateizugriff fehlgeschlagen.")]
     Io(#[from] std::io::Error),
 
-    /// OpenRouter; `stoke-ai` keeps keys and mail text out of its messages.
+    /// OpenRouter; `mailbo-ai` keeps keys and mail text out of its messages.
     #[error("{0}")]
-    Ai(#[from] stoke_ai::AiError),
+    Ai(#[from] mailbo_ai::AiError),
 }
 
 impl AppError {

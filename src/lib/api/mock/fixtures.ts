@@ -201,7 +201,7 @@ export function stripQuote(html: string): string {
 }
 
 export function signatureHtml(text: string): string {
-  return text.trim() ? `<div class="stoke-signature">${textToHtml(text.trim())}</div>` : "";
+  return text.trim() ? `<div class="mailbo-signature">${textToHtml(text.trim())}</div>` : "";
 }
 
 export function textToHtml(text: string): string {
@@ -419,7 +419,7 @@ export function defaultSettings(): Settings {
       allowContacts: true,
       allowRules: false,
       connected: true,
-      command: "stoke mcp",
+      command: "mailbo mcp",
     },
     privacy: { blockTrackers: true, blockRemoteImages: true, cleanLinks: true },
     general: { notifications: true, markReadOnOpen: true, undoSendSeconds: 5 },

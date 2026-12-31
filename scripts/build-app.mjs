@@ -14,7 +14,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const signingConfig = join(root, ".stoke-signing.local");
+const signingConfig = join(root, ".mailbo-signing.local");
 const signingIdentity = (
   process.env.APPLE_SIGNING_IDENTITY ??
   (existsSync(signingConfig) ? readFileSync(signingConfig, "utf8") : "-")
@@ -57,15 +57,15 @@ const metadata = JSON.parse(
   output("cargo", ["metadata", "--format-version", "1", "--no-deps"]),
 );
 const targetDirectory = metadata.target_directory;
-const cliSource = join(targetDirectory, hostTriple, "release", "stoke");
+const cliSource = join(targetDirectory, hostTriple, "release", "mailbo");
 const sidecarDirectory = join(root, "src-tauri", "binaries");
-const sidecarPath = join(sidecarDirectory, `stoke-${hostTriple}`);
+const sidecarPath = join(sidecarDirectory, `mailbo-${hostTriple}`);
 
 run("cargo", [
   "build",
   "--locked",
   "--package",
-  "stoke-mcp",
+  "mailbo-mcp",
   "--release",
   "--target",
   hostTriple,
@@ -92,8 +92,8 @@ run("pnpm", [
 ]);
 
 const bundleDirectory = join(targetDirectory, hostTriple, "release", "bundle");
-const appPath = join(bundleDirectory, "macos", "Stoke.app");
-const bundledCli = join(appPath, "Contents", "MacOS", "stoke");
+const appPath = join(bundleDirectory, "macos", "Mailbo.app");
+const bundledCli = join(appPath, "Contents", "MacOS", "mailbo");
 
 if (!statSync(bundledCli, { throwIfNoEntry: false })?.isFile()) {
   throw new Error(`Tauri bundle is missing the CLI sidecar at ${bundledCli}`);
@@ -101,7 +101,7 @@ if (!statSync(bundledCli, { throwIfNoEntry: false })?.isFile()) {
 
 const signingOptions = ["--force", "--sign", signingIdentity, ...(developerId ? ["--timestamp"] : [])];
 const verifyIdentity = developerId ? [`-R=${developerIdRequirement}`] : [];
-run("codesign", [...signingOptions, "--options", "runtime", "--identifier", "app.stokemail.desktop.stoke", bundledCli]);
+run("codesign", [...signingOptions, "--options", "runtime", "--identifier", "app.mailbo.desktop.mailbo", bundledCli]);
 run("codesign", [...signingOptions, "--options", "runtime", appPath]);
 run(bundledCli, ["--help"]);
 run("codesign", ["--verify", "--deep", "--strict", "--verbose=2", ...verifyIdentity, appPath]);
@@ -118,10 +118,10 @@ if (process.argv.includes("--dmg")) {
   ]).trim();
   const architecture = hostTriple === "aarch64-apple-darwin" ? "arm64" : "x64";
   const dmgDirectory = join(bundleDirectory, "dmg");
-  const dmgName = `Stoke-${version}-${architecture}.dmg`;
+  const dmgName = `Mailbo-${version}-${architecture}.dmg`;
   const dmgPath = join(dmgDirectory, dmgName);
   mkdirSync(dmgDirectory, { recursive: true });
-  const staging = mkdtempSync(join(dmgDirectory, ".stoke-"));
+  const staging = mkdtempSync(join(dmgDirectory, ".mailbo-"));
   try {
     const image = join(staging, dmgName);
     run("uvx", [
@@ -129,7 +129,7 @@ if (process.argv.includes("--dmg")) {
       "--settings", join(root, "scripts", "dmg-settings.py"),
       "-D", `app=${appPath}`,
       "-D", `background=${join(root, "design", "brand", "dmg-background.png")}`,
-      "Stoke",
+      "Mailbo",
       image,
     ]);
     if (developerId) {

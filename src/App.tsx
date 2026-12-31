@@ -30,7 +30,7 @@ function Root() {
   if (accounts.isError) {
     return (
       <div data-tauri-drag-region className="flex h-full items-center justify-center bg-window text-small text-ink-tertiary">
-        Stoke konnte die Konten nicht laden: {accounts.error.message}
+        Mailbo konnte die Konten nicht laden: {accounts.error.message}
       </div>
     );
   }

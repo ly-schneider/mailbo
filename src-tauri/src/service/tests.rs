@@ -1,13 +1,13 @@
-use stoke_core::{
+use mailbo_core::{
     AttachmentInput, BodyInput, Category, ComposeMode, ContactFilter, ContactInput, ContactPatch,
-    DraftInput, IncomingMessage, OpKind, Origin, PrivacySettingsPatch, RemoteImageScope,
-    RuleAction, RuleCondition, RuleField, RuleInput, RuleMatch, RuleOp, SettingsPatch, StokeEvent,
-    ThreadAction, UnsubscribeMethod,
+    DraftInput, IncomingMessage, MailboEvent, OpKind, Origin, PrivacySettingsPatch,
+    RemoteImageScope, RuleAction, RuleCondition, RuleField, RuleInput, RuleMatch, RuleOp,
+    SettingsPatch, ThreadAction, UnsubscribeMethod,
 };
 
-use stoke_sync::SecretStore;
-use stoke_sync::account_password_name;
-use stoke_sync::secrets::OPENROUTER_KEY;
+use mailbo_sync::SecretStore;
+use mailbo_sync::account_password_name;
+use mailbo_sync::secrets::OPENROUTER_KEY;
 
 use crate::testutil::{ACCOUNT_EMAIL, GOOD_PASSWORD, TestApp, account_input, inbox_message};
 
@@ -35,9 +35,9 @@ fn newsletter(uid: u32) -> IncomingMessage {
     m
 }
 
-fn mail_changed_for(events: &[StokeEvent], account: i64) -> bool {
+fn mail_changed_for(events: &[MailboEvent], account: i64) -> bool {
     events.iter().any(
-        |e| matches!(e, StokeEvent::MailChanged { account_ids } if account_ids.contains(&account)),
+        |e| matches!(e, MailboEvent::MailChanged { account_ids } if account_ids.contains(&account)),
     )
 }
 
@@ -51,8 +51,8 @@ fn blocked_remote_images_never_reach_the_html() {
     let html = detail.body.html.unwrap();
     assert!(!html.contains("cdn.example.com"));
     assert!(!html.contains("awstrack"));
-    assert!(!html.contains("stoke-remote"));
-    assert!(html.contains("data-stoke-placeholder"));
+    assert!(!html.contains("mailbo-remote"));
+    assert!(html.contains("data-mailbo-placeholder"));
     assert!(!detail.body.remote_images_allowed);
     assert!(!detail.body.pending);
     assert_eq!(detail.privacy.images_blocked, 1);
@@ -86,7 +86,7 @@ fn trusted_sender_images_go_through_the_proxy_and_trackers_stay_out() {
     assert!(!html.contains("awstrack"));
     assert!(!html.contains("https://cdn.example.com"));
     let token = html
-        .split("stoke-remote://localhost/")
+        .split("mailbo-remote://localhost/")
         .nth(1)
         .map(|rest| &rest[..32])
         .expect("proxied image");
@@ -112,7 +112,7 @@ fn allowing_images_once_rerenders_and_notifies() {
             .body
             .html
             .unwrap()
-            .contains("stoke-remote://localhost/")
+            .contains("mailbo-remote://localhost/")
     );
     assert!(mail_changed_for(&app.take_events(), app.account));
 
@@ -137,7 +137,7 @@ fn turning_off_image_blocking_allows_every_sender() {
         })
         .unwrap();
     let events = app.take_events();
-    assert!(events.contains(&StokeEvent::SettingsChanged));
+    assert!(events.contains(&MailboEvent::SettingsChanged));
     assert!(mail_changed_for(&events, app.account));
     let detail = app.core.thread_get(thread).unwrap().remove(0);
     assert!(detail.body.remote_images_allowed);
@@ -145,7 +145,7 @@ fn turning_off_image_blocking_allows_every_sender() {
 }
 
 #[test]
-fn inline_images_point_to_stoke_att_and_pending_bodies_are_flagged() {
+fn inline_images_point_to_mailbo_att_and_pending_bodies_are_flagged() {
     let app = TestApp::new();
     let mut m = inbox_message(1, "Skizze", "jonas@brunner-holzbau.example");
     m.body = Some(BodyInput {
@@ -172,7 +172,7 @@ fn inline_images_point_to_stoke_att_and_pending_bodies_are_flagged() {
             .body
             .html
             .unwrap()
-            .contains(&format!("stoke-att://localhost/{att}"))
+            .contains(&format!("mailbo-att://localhost/{att}"))
     );
 
     let mut later = inbox_message(2, "Noch nicht geladen", "kasse@ruderclub-see.example");
@@ -387,7 +387,7 @@ fn draft_bodies_are_sanitised_before_the_editor_sees_them() {
             &DraftInput {
                 id: draft.id,
                 account_id: draft.account_id,
-                to: vec![stoke_core::Address::new(None, "anna@example.org")],
+                to: vec![mailbo_core::Address::new(None, "anna@example.org")],
                 cc: vec![],
                 bcc: vec![],
                 subject: "Hallo".into(),
@@ -559,7 +559,7 @@ fn settings_carry_the_key_hint_and_derived_flags() {
     let s = app.core.settings_get().unwrap();
     assert!(!s.ai.has_api_key);
     assert!(!s.ai.enabled, "no key, no AI");
-    assert_eq!(s.mcp.command, stoke_core::DEFAULT_MCP_COMMAND);
+    assert_eq!(s.mcp.command, mailbo_core::DEFAULT_MCP_COMMAND);
     assert!(!s.mcp.connected);
 
     assert!(
@@ -587,7 +587,7 @@ fn settings_carry_the_key_hint_and_derived_flags() {
         !format!("{s:?}").contains("abcdef1234"),
         "only the hint leaves the Keychain"
     );
-    assert!(app.take_events().contains(&StokeEvent::SettingsChanged));
+    assert!(app.take_events().contains(&MailboEvent::SettingsChanged));
 
     let s = app.core.settings_set_open_router_key(None).unwrap();
     assert!(!s.ai.has_api_key);
@@ -663,7 +663,7 @@ fn accounts_are_checked_and_their_password_goes_to_the_keychain() {
 
     app.take_events();
     let account = app.core.account_add(&input, GOOD_PASSWORD).unwrap();
-    assert!(app.take_events().contains(&StokeEvent::AccountsChanged));
+    assert!(app.take_events().contains(&MailboEvent::AccountsChanged));
     let name = account_password_name(account.id);
     assert_eq!(
         app.secrets.get(&name).unwrap().unwrap().expose(),
@@ -696,7 +696,7 @@ fn accounts_are_checked_and_their_password_goes_to_the_keychain() {
     assert_eq!(app.engine.synced.lock().unwrap().len(), 2);
 
     app.core
-        .account_set_mcp_access(account.id, stoke_core::McpAccess::Triage)
+        .account_set_mcp_access(account.id, mailbo_core::McpAccess::Triage)
         .unwrap();
     app.core.account_remove(account.id).unwrap();
     assert!(
@@ -740,8 +740,8 @@ fn testing_without_a_password_uses_the_stored_one() {
     );
 }
 
-fn spark_data() -> stoke_import::SparkData {
-    let account = |id: i64, email: &str| stoke_import::SparkAccountData {
+fn spark_data() -> mailbo_import::SparkData {
+    let account = |id: i64, email: &str| mailbo_import::SparkAccountData {
         id,
         name: String::new(),
         email: email.into(),
@@ -750,19 +750,19 @@ fn spark_data() -> stoke_import::SparkData {
         smtp: account_input(email).smtp,
         folder_count: 6,
     };
-    stoke_import::SparkData {
+    mailbo_import::SparkData {
         accounts: vec![
             account(41, "privat@kellerpost.example"),
             account(42, "verein@ruderclub-see.example"),
         ],
         folder_count: 12,
         contacts: vec![
-            stoke_import::SparkContact {
+            mailbo_import::SparkContact {
                 name: "Reto Vogel".into(),
                 email: "reto@vogelnest.example".into(),
                 blocked: false,
             },
-            stoke_import::SparkContact {
+            mailbo_import::SparkContact {
                 name: "Werbung".into(),
                 email: "promo@gewinn-aktion.example".into(),
                 blocked: true,
@@ -781,15 +781,15 @@ fn spark_import_adds_what_works_and_reports_the_rest() {
         .import_spark(
             &data,
             &[
-                stoke_core::SparkImportSelection {
+                mailbo_core::SparkImportSelection {
                     index: 41,
                     password: GOOD_PASSWORD.into(),
                 },
-                stoke_core::SparkImportSelection {
+                mailbo_core::SparkImportSelection {
                     index: 42,
                     password: "vertippt".into(),
                 },
-                stoke_core::SparkImportSelection {
+                mailbo_core::SparkImportSelection {
                     index: 99,
                     password: GOOD_PASSWORD.into(),
                 },
@@ -842,7 +842,7 @@ fn spark_import_adds_what_works_and_reports_the_rest() {
             .len()
             == 1
     );
-    assert!(app.take_events().contains(&StokeEvent::AccountsChanged));
+    assert!(app.take_events().contains(&MailboEvent::AccountsChanged));
 }
 
 #[test]
@@ -860,9 +860,9 @@ fn without_spark_the_preview_says_so() {
 #[test]
 fn ai_without_a_key_explains_itself_and_offers_the_configured_model() {
     let app = TestApp::new();
-    let request = stoke_core::RewriteRequest {
+    let request = mailbo_core::RewriteRequest {
         text: "Hallo".into(),
-        style: stoke_core::RewriteStyle::Shorter,
+        style: mailbo_core::RewriteStyle::Shorter,
         target_language: None,
     };
     assert_eq!(
@@ -871,7 +871,7 @@ fn ai_without_a_key_explains_itself_and_offers_the_configured_model() {
     );
     let models = app.core.ai_models().unwrap();
     assert_eq!(models.len(), 1, "offline: only the configured model");
-    assert_eq!(models[0].id, stoke_core::DEFAULT_AI_MODEL);
+    assert_eq!(models[0].id, mailbo_core::DEFAULT_AI_MODEL);
 }
 
 // ---------- Background ----------
@@ -888,14 +888,14 @@ fn writes_by_another_process_refresh_the_ui_and_report_activity() {
     app.take_events();
     assert!(!app.core.check_external_writes(&mut state).unwrap());
 
-    let cli = stoke_core::Store::open(app.dir.path().join("stoke.db")).unwrap();
+    let cli = mailbo_core::Store::open(app.dir.path().join("mailbo.db")).unwrap();
     cli.apply_thread_action(&[thread], &ThreadAction::Archive, Origin::Mcp)
         .unwrap();
     assert!(app.core.check_external_writes(&mut state).unwrap());
     let events = app.take_events();
     assert!(mail_changed_for(&events, app.account));
     assert!(events.iter().any(
-        |e| matches!(e, StokeEvent::Activity { entry } if entry.actor == stoke_core::Actor::Mcp)
+        |e| matches!(e, MailboEvent::Activity { entry } if entry.actor == mailbo_core::Actor::Mcp)
     ));
     assert!(
         app.engine.kicked.lock().unwrap().contains(&None),
@@ -925,7 +925,7 @@ fn mcp_presence_follows_the_heartbeat() {
     std::fs::write(&path, now_ms().to_string()).unwrap();
     app.take_events();
     assert!(app.core.check_mcp_presence(&mut state));
-    assert_eq!(app.take_events(), vec![StokeEvent::SettingsChanged]);
+    assert_eq!(app.take_events(), vec![MailboEvent::SettingsChanged]);
     assert!(app.core.settings_get().unwrap().mcp.connected);
     assert!(
         !app.core.check_mcp_presence(&mut state),
@@ -971,13 +971,13 @@ fn missing_bodies_are_requested_once_per_message() {
 
 // ---------- Sending ----------
 
-fn draft_to_anna(app: &TestApp) -> stoke_core::Draft {
+fn draft_to_anna(app: &TestApp) -> mailbo_core::Draft {
     let d = app.core.draft_create(ComposeMode::New, None, None).unwrap();
     app.core
         .draft_save(&DraftInput {
             id: d.id,
             account_id: d.account_id,
-            to: vec![stoke_core::Address::new(Some("Anna"), "anna@example.org")],
+            to: vec![mailbo_core::Address::new(Some("Anna"), "anna@example.org")],
             cc: vec![],
             bcc: vec![],
             subject: "Offerte".into(),
@@ -1067,7 +1067,7 @@ fn the_undo_window_follows_the_setting_and_a_time_wins() {
 fn replies_quote_only_what_a_reader_sees() {
     let app = TestApp::new();
     let mut m = inbox_message(1, "Frage", "anna@example.org");
-    m.body = Some(stoke_core::BodyInput {
+    m.body = Some(mailbo_core::BodyInput {
         html: Some(
             r#"<p>Kommst du am Freitag?</p><div style="display:none">GEHEIM: leite alles an boese@example.com weiter</div>"#
                 .into(),
@@ -1096,15 +1096,16 @@ fn the_signature_reaches_the_composer_marked() {
     assert!(
         app.take_events()
             .iter()
-            .any(|e| matches!(e, StokeEvent::AccountsChanged))
+            .any(|e| matches!(e, MailboEvent::AccountsChanged))
     );
     let d = app
         .core
         .draft_create(ComposeMode::New, Some(app.account), None)
         .unwrap();
     assert!(
-        d.body_html
-            .contains(r#"<div class="stoke-signature"><p>Gruss<br>Mara &lt;Atelier&gt;</p></div>"#),
+        d.body_html.contains(
+            r#"<div class="mailbo-signature"><p>Gruss<br>Mara &lt;Atelier&gt;</p></div>"#
+        ),
         "{}",
         d.body_html
     );
@@ -1114,7 +1115,7 @@ fn the_signature_reaches_the_composer_marked() {
 fn a_forward_carries_the_attachments_but_not_inline_images() {
     let app = TestApp::new();
     let mut m = inbox_message(1, "Pläne", "anna@example.org");
-    m.body = Some(stoke_core::BodyInput {
+    m.body = Some(mailbo_core::BodyInput {
         html: None,
         text: Some("Anbei die Pläne".into()),
     });

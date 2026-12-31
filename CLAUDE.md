@@ -1,18 +1,18 @@
-# Stoke
+# Mailbo
 
-Stoke is a fast macOS mail client: Rust core, Tauri v2 shell, React frontend. Mail and contacts only, no calendar. Built for four to five IMAP/SMTP accounts with a unified inbox.
+Mailbo is a fast macOS mail client: Rust core, Tauri v2 shell, React frontend. Mail and contacts only, no calendar. Built for four to five IMAP/SMTP accounts with a unified inbox.
 
 Read `docs/architecture.md` before changing anything. It defines the crate boundaries, the invariants and the IPC contract. `docs/work-packages.md` lists who owns what.
 
 ## Layout
 
-- `crates/stoke-core`: domain types, SQLite store, ops queue, activity log, search. No network.
-- `crates/stoke-privacy`: mail HTML sanitising, tracker and remote-content blocking, link cleaning, unsubscribe parsing. Pure functions.
-- `crates/stoke-sync`: IMAP sync engine, SMTP send, MIME, keychain.
-- `crates/stoke-ai`: local heuristics and the OpenRouter client.
-- `crates/stoke-import`: Spark Desktop import.
-- `crates/stoke-mcp`: the `stoke` CLI; `stoke mcp` is the MCP server for Claude.
-- `src-tauri`: the Tauri app (`stoke-app`): commands, events, custom protocols.
+- `crates/mailbo-core`: domain types, SQLite store, ops queue, activity log, search. No network.
+- `crates/mailbo-privacy`: mail HTML sanitising, tracker and remote-content blocking, link cleaning, unsubscribe parsing. Pure functions.
+- `crates/mailbo-sync`: IMAP sync engine, SMTP send, MIME, keychain.
+- `crates/mailbo-ai`: local heuristics and the OpenRouter client.
+- `crates/mailbo-import`: Spark Desktop import.
+- `crates/mailbo-mcp`: the `mailbo` CLI; `mailbo mcp` is the MCP server for Claude.
+- `src-tauri`: the Tauri app (`mailbo-app`): commands, events, custom protocols.
 - `src`: React frontend. `src/lib/api/types.ts` is the canonical IPC contract.
 - `design/`: approved designs (reference PNGs, brand assets, measures).
 
@@ -36,7 +36,7 @@ Read `docs/architecture.md` before changing anything. It defines the crate bound
 
 ## Invariants that must never break
 
-1. The webview never loads remote content directly. Mail HTML is sanitised in Rust and shown in a sandboxed iframe; remote images load only through the `stoke-remote` protocol, which applies the blocklist and the per-sender trust setting.
-2. The MCP server cannot send mail. `stoke-mcp` does not depend on `stoke-sync` and exposes no send tool. Sending happens only through the `draft_send` Tauri command, triggered by the user in the UI.
+1. The webview never loads remote content directly. Mail HTML is sanitised in Rust and shown in a sandboxed iframe; remote images load only through the `mailbo-remote` protocol, which applies the blocklist and the per-sender trust setting.
+2. The MCP server cannot send mail. `mailbo-mcp` does not depend on `mailbo-sync` and exposes no send tool. Sending happens only through the `draft_send` Tauri command, triggered by the user in the UI.
 3. Passwords and API keys live in the macOS Keychain, never in SQLite, logs or error messages.
 4. Every change made through MCP or a rule is written to the activity log with enough state to undo it.

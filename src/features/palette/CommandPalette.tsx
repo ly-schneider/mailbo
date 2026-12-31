@@ -154,7 +154,7 @@ function commands(): Entry[] {
     );
   }
   if (!inTauri && import.meta.env.DEV) {
-    const mock = () => (window as unknown as { __stokeMock?: MockApi }).__stokeMock;
+    const mock = () => (window as unknown as { __mailboMock?: MockApi }).__mailboMock;
     const states: [string, string, () => void][] = [
       ["mock-incoming", "Testmail empfangen", () => mock()?.simulateIncoming()],
       [

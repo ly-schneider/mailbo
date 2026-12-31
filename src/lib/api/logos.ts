@@ -38,7 +38,7 @@ const mockAliases: Record<string, string> = {
 /** URL of the sender logo for a domain, or null when only initials should show. */
 export function logoUrl(domain: string | null | undefined): string | null {
   if (!domain) return null;
-  if (inTauri) return `stoke-logo://localhost/${encodeURIComponent(domain)}`;
+  if (inTauri) return `mailbo-logo://localhost/${encodeURIComponent(domain)}`;
   const key = mockAliases[domain];
   return key ? (mockLogoByDomain[key] ?? null) : null;
 }

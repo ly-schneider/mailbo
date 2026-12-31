@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use stoke_core::{
+use mailbo_core::{
     ComposeMode, Draft, DraftFields, DraftInput, Id, MessageRecord, NewDraftAttachment, Origin,
     UnixMs,
 };
@@ -207,7 +207,7 @@ impl Core {
         Ok(sanitize_draft(draft))
     }
 
-    /// The only place in Stoke that can queue mail for sending (invariant 2). Without a
+    /// The only place in Mailbo that can queue mail for sending (invariant 2). Without a
     /// time the mail leaves after the undo window from the settings. Returns when it leaves;
     /// until then the draft is frozen and `draft_cancel_send` takes it back.
     pub fn draft_send(&self, id: Id, send_at: Option<UnixMs>) -> AppResult<UnixMs> {

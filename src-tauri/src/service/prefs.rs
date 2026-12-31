@@ -4,16 +4,16 @@ use std::path::Path;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
-use stoke_core::{
-    ActivityEntry, Id, Origin, Rule, RuleInput, Settings, SettingsPatch, SettingsRuntime,
-    StokeEvent,
+use mailbo_core::{
+    ActivityEntry, Id, MailboEvent, Origin, Rule, RuleInput, Settings, SettingsPatch,
+    SettingsRuntime,
 };
-use stoke_sync::secrets::OPENROUTER_KEY;
+use mailbo_sync::secrets::OPENROUTER_KEY;
 
 use crate::core::{Core, now_ms};
 use crate::error::{AppError, AppResult};
 
-/// `stoke mcp` beats every 15 s; three missed beats mean it is gone.
+/// `mailbo mcp` beats every 15 s; three missed beats mean it is gone.
 const MCP_STALE_AFTER: Duration = Duration::from_secs(45);
 const MAX_ACTIVITY: u32 = 500;
 
@@ -39,7 +39,7 @@ impl Core {
 
     pub fn settings_update(&self, patch: &SettingsPatch) -> AppResult<Settings> {
         let settings = self.with_runtime(self.store.settings_update(patch)?);
-        self.emit(StokeEvent::SettingsChanged);
+        self.emit(MailboEvent::SettingsChanged);
         if patch.ai.is_some() {
             self.ai.settings_gen.fetch_add(1, Ordering::Relaxed);
             self.triage.wake();
@@ -75,7 +75,7 @@ impl Core {
                 Err(e) => return Err(e),
             }
         }
-        self.emit(StokeEvent::SettingsChanged);
+        self.emit(MailboEvent::SettingsChanged);
         self.triage.wake();
         self.settings_get()
     }
@@ -105,8 +105,8 @@ impl Core {
         self.kick(&outcome.account_ids);
         let entry = self.store.activity_get(id)?;
         // The user's own undo entries stay out of the activity list, so no event for them.
-        if entry.actor != stoke_core::Actor::User {
-            self.emit(StokeEvent::Activity { entry });
+        if entry.actor != mailbo_core::Actor::User {
+            self.emit(MailboEvent::Activity { entry });
         }
         Ok(())
     }

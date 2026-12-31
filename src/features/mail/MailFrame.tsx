@@ -8,9 +8,9 @@ import { prepareMailHtml, replaceFailedImages } from "./prepareMail";
 export interface LinkTarget {
   href: string;
   text: string;
-  /** The real destination host as the sanitiser determined it (data-stoke-host). */
+  /** The real destination host as the sanitiser determined it (data-mailbo-host). */
   host: string | null;
-  /** The link text names another site than the target (data-stoke-mismatch). */
+  /** The link text names another site than the target (data-mailbo-mismatch). */
   mismatch: boolean;
 }
 
@@ -80,11 +80,11 @@ export function MailFrame({
     const containerRect = container.getBoundingClientRect();
     const offset = { x: frameRect.left - containerRect.left, y: frameRect.top - containerRect.top };
     const boxes: LinkBox[] = [];
-    doc.querySelectorAll<HTMLAnchorElement>("a[data-stoke-href]").forEach((a, i) => {
-      const href = a.getAttribute("data-stoke-href")!;
+    doc.querySelectorAll<HTMLAnchorElement>("a[data-mailbo-href]").forEach((a, i) => {
+      const href = a.getAttribute("data-mailbo-href")!;
       const text = (a.textContent ?? "").replace(/\s+/g, " ").trim();
-      const host = a.getAttribute("data-stoke-host");
-      const mismatch = a.getAttribute("data-stoke-mismatch") === "true";
+      const host = a.getAttribute("data-mailbo-host");
+      const mismatch = a.getAttribute("data-mailbo-mismatch") === "true";
       [...a.getClientRects()].forEach((r, j) => {
         const clipped = clipLinkRect(r, offset, {
           width: iframe.clientWidth,

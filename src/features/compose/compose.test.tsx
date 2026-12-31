@@ -56,7 +56,7 @@ describe("compose", () => {
     expect(within(dialog).getByRole("button", { name: /^Senden/ })).toBeDisabled();
     await user.click(within(dialog).getByRole("button", { name: "Übernehmen" }));
     expect(body.textContent).toBe("Guten TagBitte um einen neuen Termin.Freundliche GrüsseMara KellerAtelier Nord");
-    expect(body.querySelectorAll(".stoke-signature")).toHaveLength(1);
+    expect(body.querySelectorAll(".mailbo-signature")).toHaveLength(1);
     await waitFor(() => expect([...mock.state.drafts.values()].some((draft) => draft.bodyHtml.includes("Bitte um einen neuen Termin."))).toBe(true));
   });
   it("puts the sender's signature below the text and swaps it with the sender", async () => {
@@ -68,14 +68,14 @@ describe("compose", () => {
     await user.keyboard("n");
     const dialog = await screen.findByRole("dialog");
     const body = within(dialog).getByRole("textbox", { name: "Nachricht" });
-    const signature = () => body.querySelector(".stoke-signature");
+    const signature = () => body.querySelector(".mailbo-signature");
     expect(signature()?.innerHTML).toBe("<p>Freundliche Grüsse<br>Mara Keller<br>Atelier Nord</p>");
     expect(body.firstElementChild?.outerHTML).toBe("<p><br></p>");
 
     await user.click(within(dialog).getByRole("button", { name: /Atelier Nord/ }));
     await user.click(screen.getByRole("menuitem", { name: /Wanderlog/ }));
     expect(signature()?.innerHTML).toBe("<p>Gruss<br>Team Wanderlog</p>");
-    expect(body.querySelectorAll(".stoke-signature")).toHaveLength(1);
+    expect(body.querySelectorAll(".mailbo-signature")).toHaveLength(1);
     await waitFor(() =>
       expect([...mock.state.drafts.values()].some((d) => d.accountId === wanderlog.id && d.bodyHtml.includes("Team Wanderlog"))).toBe(true),
     );
@@ -87,7 +87,7 @@ describe("compose", () => {
   });
 
   it("resizes around its centre and remembers the size", async () => {
-    localStorage.removeItem("stoke.dialogSize.compose");
+    localStorage.removeItem("mailbo.dialogSize.compose");
     const capture = vi.spyOn(HTMLElement.prototype, "setPointerCapture").mockImplementation(() => undefined);
     try {
       const { user, dialog } = await openCompose();
@@ -103,7 +103,7 @@ describe("compose", () => {
       expect(dialog).toHaveStyle({ width: "560px" });
       fireEvent.pointerMove(right, { pointerId: 1, clientX: 902, clientY: 400 });
       fireEvent.lostPointerCapture(right, { pointerId: 1 });
-      expect(JSON.parse(localStorage.getItem("stoke.dialogSize.compose")!)).toEqual({ width: 780, height: 640 });
+      expect(JSON.parse(localStorage.getItem("mailbo.dialogSize.compose")!)).toEqual({ width: 780, height: 640 });
 
       await user.keyboard("{Escape}");
       await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -113,7 +113,7 @@ describe("compose", () => {
       expect(screen.getByRole("dialog")).toHaveStyle({ width: "720px", height: "640px" });
     } finally {
       capture.mockRestore();
-      localStorage.removeItem("stoke.dialogSize.compose");
+      localStorage.removeItem("mailbo.dialogSize.compose");
     }
   });
 
@@ -293,17 +293,17 @@ describe("compose helpers", () => {
   });
 
   it("keeps the signature apart from the quote and the written text", () => {
-    const sig = '<div class="stoke-signature"><p>Gruss:</p></div>';
+    const sig = '<div class="mailbo-signature"><p>Gruss:</p></div>';
     const { body, quote } = splitQuote(`<p><br></p>${sig}<blockquote type="cite"><p>Anna schrieb:</p>alt</blockquote>`);
     expect(body).toBe(`<p><br></p>${sig}`);
     expect(quote).toBe('<blockquote type="cite"><p>Anna schrieb:</p>alt</blockquote>');
-    expect(sanitizeComposeHtml(`${sig}<div class="other">x</div><p class="stoke-signature">y</p>`)).toBe(`${sig}<div>x</div><p>y</p>`);
+    expect(sanitizeComposeHtml(`${sig}<div class="other">x</div><p class="mailbo-signature">y</p>`)).toBe(`${sig}<div>x</div><p>y</p>`);
     expect(withoutSignature(`<p>Hoi</p>${sig}`)).toBe("<p>Hoi</p>");
 
     const editor = document.createElement("div");
     editor.innerHTML = "<p>Hoi</p>";
     replaceSignature(editor, "Gruss\nNora <N>");
-    expect(editor.innerHTML).toBe('<p>Hoi</p><div class="stoke-signature"><p>Gruss<br>Nora &lt;N&gt;</p></div>');
+    expect(editor.innerHTML).toBe('<p>Hoi</p><div class="mailbo-signature"><p>Gruss<br>Nora &lt;N&gt;</p></div>');
     replaceSignature(editor, "");
     expect(editor.innerHTML).toBe("<p>Hoi</p>");
   });

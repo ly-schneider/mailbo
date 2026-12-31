@@ -6,7 +6,7 @@ import {
   type ContactFilter,
   type Id,
   type MailboxView,
-  type StokeEvent,
+  type MailboEvent,
   type ThreadFilter,
   type ThreadPage,
   type ThreadSummary,
@@ -139,7 +139,7 @@ function scheduleMailRefresh() {
   }, 120);
 }
 
-export function handleEvent(event: StokeEvent) {
+export function handleEvent(event: MailboEvent) {
   switch (event.type) {
     case "mailChanged":
       scheduleMailRefresh();

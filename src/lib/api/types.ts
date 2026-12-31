@@ -379,7 +379,7 @@ export interface SiftSuggestion {
   reason: string;
   /** history: the owner's earlier decisions; heuristic: headers and category; ai: OpenRouter. */
   source: "history" | "heuristic" | "ai";
-  /** False when Stoke is guessing: the UI shows it quieter and "accept all" leaves it out. */
+  /** False when Mailbo is guessing: the UI shows it quieter and "accept all" leaves it out. */
   sure: boolean;
 }
 
@@ -401,7 +401,7 @@ export interface SiftCard {
 }
 
 export interface SiftQueue {
-  /** Sections in order; within a section the cards Stoke thinks clear the most mail come first. */
+  /** Sections in order; within a section the cards Mailbo thinks clear the most mail come first. */
   cards: SiftCard[];
   /** Inbox threads covered by the cards. */
   threadCount: number;
@@ -519,7 +519,7 @@ export interface McpSettings {
   allowRules: boolean;
   /** True when an MCP client used the server in the last minutes. */
   connected: boolean;
-  /** The shell command to register with an MCP client, e.g. "stoke mcp". */
+  /** The shell command to register with an MCP client, e.g. "mailbo mcp". */
   command: string;
 }
 
@@ -600,7 +600,7 @@ export interface SparkImportResult {
 
 // ---------- Events ----------
 
-export type StokeEvent =
+export type MailboEvent =
   | { type: "mailChanged"; accountIds: Id[] }
   | { type: "accountsChanged" }
   | { type: "syncState"; accountId: Id; state: AccountState }
@@ -612,7 +612,7 @@ export type StokeEvent =
 // ---------- API ----------
 
 /** Each method is one Tauri command with the snake_case name (threadsList -> threads_list). */
-export interface StokeApi {
+export interface MailboApi {
   accountsList(): Promise<Account[]>;
   /** password null tests with the password already stored for the account with this address. */
   accountTest(input: AccountInput, password: string | null): Promise<void>;
@@ -649,7 +649,7 @@ export interface StokeApi {
   draftAttach(id: Id): Promise<Draft>;
   draftDetach(id: Id, attachmentId: Id): Promise<Draft>;
   /**
-   * The only way mail leaves Stoke. A null sendAt uses the undo window from settings.
+   * The only way mail leaves Mailbo. A null sendAt uses the undo window from settings.
    * Resolves with the earliest time the send can start. draftCancelSend takes it back before
    * the send starts. The draft stays frozen while the send is queued or running.
    */
@@ -693,5 +693,5 @@ export interface StokeApi {
   sparkImportRun(selections: SparkImportSelection[]): Promise<SparkImportResult[]>;
 
   /** Subscribes to backend events. Resolves to an unsubscribe function. */
-  onEvent(handler: (event: StokeEvent) => void): Promise<() => void>;
+  onEvent(handler: (event: MailboEvent) => void): Promise<() => void>;
 }

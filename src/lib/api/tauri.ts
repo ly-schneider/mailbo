@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { ApiError } from "./errors";
-import type { StokeApi, StokeEvent } from "./types";
+import type { MailboApi, MailboEvent } from "./types";
 
 async function call<T>(command: string, args?: Record<string, unknown>): Promise<T> {
   try {
@@ -11,7 +11,7 @@ async function call<T>(command: string, args?: Record<string, unknown>): Promise
   }
 }
 
-export function createTauriApi(): StokeApi {
+export function createTauriApi(): MailboApi {
   return {
     accountsList: () => call("accounts_list"),
     accountTest: (input, password) => call("account_test", { input, password }),
@@ -70,6 +70,6 @@ export function createTauriApi(): StokeApi {
     sparkImportPreview: () => call("spark_import_preview"),
     sparkImportRun: (selections) => call("spark_import_run", { selections }),
 
-    onEvent: (handler) => listen<StokeEvent>("stoke://event", (event) => handler(event.payload)),
+    onEvent: (handler) => listen<MailboEvent>("mailbo://event", (event) => handler(event.payload)),
   };
 }

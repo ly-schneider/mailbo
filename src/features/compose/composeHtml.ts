@@ -1,7 +1,7 @@
 const ALLOWED = new Set(["P", "BR", "B", "STRONG", "I", "EM", "U", "A", "UL", "OL", "LI", "BLOCKQUOTE", "DIV", "SPAN"]);
 
-/** Marks the signature block the backend writes into new drafts (stoke_core::drafts::SIGNATURE_CLASS). */
-export const SIGNATURE_CLASS = "stoke-signature";
+/** Marks the signature block the backend writes into new drafts (mailbo_core::drafts::SIGNATURE_CLASS). */
+export const SIGNATURE_CLASS = "mailbo-signature";
 
 /**
  * Reduces draft HTML to the small set the editor writes. Drafts may come from
